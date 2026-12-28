@@ -17,8 +17,8 @@ use windows::Win32::System::Threading::CreateMutexW;
 
 use pipe_client::RendererStatus;
 use store::{
-    load_library, load_preferences, probe_video_item, save_library, save_preferences,
-    Preferences, WallpaperItem,
+    data_dir, load_library, load_preferences, probe_wallpaper_item, save_library,
+    save_preferences, set_windows_startup, Preferences, WallpaperItem,
 };
 
 static SHOULD_EXIT: AtomicBool = AtomicBool::new(false);
@@ -33,6 +33,7 @@ struct LibraryStatePayload {
     items: Vec<WallpaperItem>,
     prefs: Preferences,
     status: Option<RendererStatus>,
+    data_dir: String,
 }
 
 #[tauri::command]
@@ -44,6 +45,7 @@ fn get_library_state(state: tauri::State<AppState>) -> LibraryStatePayload {
         items,
         prefs,
         status,
+        data_dir: data_dir().to_string_lossy().to_string(),
     }
 }
 
@@ -58,8 +60,8 @@ struct ImportResult {
 #[tauri::command]
 fn pick_mp4_files() -> Vec<String> {
     rfd::FileDialog::new()
-        .add_filter("Video Wallpapers", &["mp4", "m4v", "mov"])
-        .set_title("Import Video Wallpapers")
+        .add_filter("Wallpapers (Video & HLSL)", &["mp4", "m4v", "mov", "hlsl"])
+        .set_title("Import Wallpapers")
         .pick_files()
         .unwrap_or_default()
         .into_iter()
@@ -80,7 +82,7 @@ fn import_mp4_paths(paths: Vec<String>, state: tauri::State<AppState>) -> Vec<Im
             .map(|s| s.to_string_lossy().to_string())
             .unwrap_or_else(|| raw_path.clone());
 
-        match probe_video_item(&p) {
+        match probe_wallpaper_item(&p) {
             Ok(item) => {
                 if let Some(existing) = lib.iter().find(|w| w.path.eq_ignore_ascii_case(&item.path)) {
                     results.push(ImportResult {
@@ -128,7 +130,7 @@ fn import_mp4_dialog(state: tauri::State<AppState>) -> Result<Option<WallpaperIt
         return Ok(None);
     };
 
-    let item = probe_video_item(&path)?;
+    let item = probe_wallpaper_item(&path)?;
     let mut lib = state.library.lock().unwrap();
     if let Some(existing) = lib.iter().find(|w| w.path.eq_ignore_ascii_case(&item.path)) {
         return Ok(Some(existing.clone()));
@@ -161,7 +163,17 @@ fn apply_wallpaper(
         )
     };
 
-    pipe_client::load_video(&path, fps_cap, pause_on_battery, &eff_fit, eff_speed)?;
+    let is_hlsl = PathBuf::from(&path)
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.eq_ignore_ascii_case("hlsl"))
+        .unwrap_or(false);
+
+    if is_hlsl {
+        pipe_client::load_shader(&path, fps_cap, pause_on_battery)?;
+    } else {
+        pipe_client::load_video(&path, fps_cap, pause_on_battery, &eff_fit, eff_speed)?;
+    }
 
     {
         let mut prefs = state.prefs.lock().unwrap();
@@ -170,6 +182,44 @@ fn apply_wallpaper(
     }
 
     pipe_client::get_status()
+}
+
+#[tauri::command]
+fn update_settings(
+    max_fps: u32,
+    pause_on_battery: bool,
+    pause_on_occlusion: bool,
+    start_with_windows: bool,
+    state: tauri::State<AppState>,
+) -> Result<Preferences, String> {
+    set_windows_startup(start_with_windows)?;
+    let updated = {
+        let mut prefs = state.prefs.lock().unwrap();
+        prefs.max_fps = max_fps.max(1);
+        prefs.pause_on_battery = pause_on_battery;
+        prefs.pause_on_occlusion = pause_on_occlusion;
+        prefs.start_with_windows = start_with_windows;
+        save_preferences(&prefs)?;
+        prefs.clone()
+    };
+
+    if pipe_client::is_renderer_alive() {
+        pipe_client::set_fps(updated.max_fps)?;
+        pipe_client::set_pause_on_battery(updated.pause_on_battery)?;
+        pipe_client::set_pause_on_occlusion(updated.pause_on_occlusion)?;
+    }
+
+    Ok(updated)
+}
+
+#[tauri::command]
+fn open_data_folder() -> Result<(), String> {
+    let dir = data_dir();
+    std::process::Command::new("explorer.exe")
+        .arg(dir)
+        .spawn()
+        .map_err(|e| format!("Failed to open Explorer: {e}"))?;
+    Ok(())
 }
 
 #[tauri::command]
@@ -299,6 +349,8 @@ fn main() {
             import_mp4_dialog,
             apply_wallpaper,
             set_preview_options,
+            update_settings,
+            open_data_folder,
             remove_wallpaper,
             toggle_favourite,
             pause_wallpaper,

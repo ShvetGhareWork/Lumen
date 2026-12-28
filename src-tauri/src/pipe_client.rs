@@ -11,16 +11,32 @@ const PIPE_PATH: &str = r"\\.\pipe\LumenRendererPipe";
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct MonitorStatus {
+    pub index: usize,
+    pub name: String,
+    pub is_primary: bool,
+    pub width: i32,
+    pub height: i32,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct RendererStatus {
     pub playing: bool,
+    pub is_shader: bool,
     pub paused: bool,
     pub manual_paused: bool,
     pub pause_reason: String,
     pub video_path: Option<String>,
     pub fps_cap: u32,
     pub pause_on_battery: bool,
+    pub pause_on_occlusion: bool,
+    pub cpu_pct: f64,
     pub working_set_mb: f64,
     pub private_bytes_mb: f64,
+    pub gpu_local_mb: f64,
+    pub gpu_shared_mb: f64,
+    pub adapter_name: String,
+    pub monitors: Vec<MonitorStatus>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -117,6 +133,49 @@ pub fn load_video(
         Ok(())
     } else {
         Err(resp.error.unwrap_or_else(|| "Failed to load video".into()))
+    }
+}
+
+pub fn load_shader(path: &str, fps_cap: u32, pause_on_battery: bool) -> Result<(), String> {
+    if !is_renderer_alive() {
+        return ensure_renderer_running(path, fps_cap, pause_on_battery);
+    }
+    let payload = serde_json::json!({ "cmd": "load_shader", "path": path }).to_string();
+    let resp = send_raw(&payload)?;
+    if resp.ok {
+        Ok(())
+    } else {
+        Err(resp.error.unwrap_or_else(|| "Failed to load shader".into()))
+    }
+}
+
+pub fn set_fps(fps: u32) -> Result<(), String> {
+    let payload = serde_json::json!({ "cmd": "set_fps", "fps": fps }).to_string();
+    let resp = send_raw(&payload)?;
+    if resp.ok {
+        Ok(())
+    } else {
+        Err(resp.error.unwrap_or_else(|| "Failed to set FPS".into()))
+    }
+}
+
+pub fn set_pause_on_battery(enabled: bool) -> Result<(), String> {
+    let payload = serde_json::json!({ "cmd": "set_pause_on_battery", "enabled": enabled }).to_string();
+    let resp = send_raw(&payload)?;
+    if resp.ok {
+        Ok(())
+    } else {
+        Err(resp.error.unwrap_or_else(|| "Failed to set battery pause".into()))
+    }
+}
+
+pub fn set_pause_on_occlusion(enabled: bool) -> Result<(), String> {
+    let payload = serde_json::json!({ "cmd": "set_pause_on_occlusion", "enabled": enabled }).to_string();
+    let resp = send_raw(&payload)?;
+    if resp.ok {
+        Ok(())
+    } else {
+        Err(resp.error.unwrap_or_else(|| "Failed to set occlusion pause".into()))
     }
 }
 

@@ -26,12 +26,16 @@ pub enum PipeRequest {
         #[serde(default)]
         speed: Option<f32>,
     },
+    LoadShader {
+        path: String,
+    },
     Pause,
     Resume,
     SetFps { fps: u32 },
     SetFitMode { fit_mode: String },
     SetSpeed { speed: f32 },
     SetPauseOnBattery { enabled: bool },
+    SetPauseOnOcclusion { enabled: bool },
     Status,
     Quit,
 }
@@ -46,16 +50,32 @@ pub struct PipeResponse {
 }
 
 #[derive(Debug, Serialize, Clone)]
+pub struct MonitorStatus {
+    pub index: usize,
+    pub name: String,
+    pub is_primary: bool,
+    pub width: i32,
+    pub height: i32,
+}
+
+#[derive(Debug, Serialize, Clone)]
 pub struct RendererStatus {
     pub playing: bool,
+    pub is_shader: bool,
     pub paused: bool,
     pub manual_paused: bool,
     pub pause_reason: String,
     pub video_path: Option<String>,
     pub fps_cap: u32,
     pub pause_on_battery: bool,
+    pub pause_on_occlusion: bool,
+    pub cpu_pct: f64,
     pub working_set_mb: f64,
     pub private_bytes_mb: f64,
+    pub gpu_local_mb: f64,
+    pub gpu_shared_mb: f64,
+    pub adapter_name: String,
+    pub monitors: Vec<MonitorStatus>,
 }
 
 pub struct PendingPipeCommand {

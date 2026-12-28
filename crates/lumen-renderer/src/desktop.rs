@@ -1,11 +1,87 @@
 use windows::core::{w, Error, Result};
 use windows::Win32::Foundation::{BOOL, HWND, LPARAM, RECT, WPARAM};
-use windows::Win32::Graphics::Gdi::InvalidateRect;
-use windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, FindWindowExW, FindWindowW, GetClientRect, SendMessageTimeoutW, SetParent,
-    SetWindowPos, ShowWindow, SystemParametersInfoW, HWND_BOTTOM, SMTO_NORMAL, SPIF_SENDCHANGE,
-    SPI_GETDESKWALLPAPER, SPI_SETDESKWALLPAPER, SWP_NOACTIVATE, SWP_SHOWWINDOW, SW_SHOWNOACTIVATE,
+use windows::Win32::Graphics::Gdi::{
+    EnumDisplayMonitors, GetMonitorInfoW, InvalidateRect, HDC, HMONITOR, MONITORINFOEXW,
 };
+use windows::Win32::UI::WindowsAndMessaging::{
+    EnumWindows, FindWindowExW, FindWindowW, GetClientRect, GetSystemMetrics, SendMessageTimeoutW,
+    SetParent, SetWindowPos, ShowWindow, SystemParametersInfoW, HWND_BOTTOM, SMTO_NORMAL,
+    SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SPIF_SENDCHANGE, SPI_GETDESKWALLPAPER,
+    SPI_SETDESKWALLPAPER, SWP_NOACTIVATE, SWP_SHOWWINDOW, SW_SHOWNOACTIVATE,
+};
+
+#[derive(Debug, Clone)]
+pub struct MonitorInfo {
+    pub index: usize,
+    pub name: String,
+    pub is_primary: bool,
+    /// Virtual-screen coordinates (for occlusion checks)
+    pub screen_rect: RECT,
+    /// Coordinates relative to the virtual desktop origin (for child HWND inside WorkerW/Progman)
+    pub rel_x: i32,
+    pub rel_y: i32,
+    pub width: i32,
+    pub height: i32,
+}
+
+/// Enumerates all active physical monitors sorted with Primary first.
+pub fn enumerate_monitors() -> Vec<MonitorInfo> {
+    let mut raw: Vec<MonitorInfo> = Vec::new();
+    // SAFETY: EnumDisplayMonitors invokes enum_monitor_proc synchronously on this thread.
+    unsafe {
+        let _ = EnumDisplayMonitors(
+            HDC::default(),
+            None,
+            Some(enum_monitor_proc),
+            LPARAM(&mut raw as *mut Vec<MonitorInfo> as isize),
+        );
+    }
+    raw.sort_by_key(|m| (!m.is_primary, m.screen_rect.left, m.screen_rect.top));
+
+    // SAFETY: GetSystemMetrics with virtual screen constants has no preconditions.
+    let vx = unsafe { GetSystemMetrics(SM_XVIRTUALSCREEN) };
+    let vy = unsafe { GetSystemMetrics(SM_YVIRTUALSCREEN) };
+
+    for (idx, m) in raw.iter_mut().enumerate() {
+        m.index = idx;
+        m.rel_x = m.screen_rect.left - vx;
+        m.rel_y = m.screen_rect.top - vy;
+    }
+    raw
+}
+
+unsafe extern "system" fn enum_monitor_proc(
+    hmon: HMONITOR,
+    _hdc: HDC,
+    _rect: *mut RECT,
+    lparam: LPARAM,
+) -> BOOL {
+    // SAFETY: lparam is a valid pointer to Vec<MonitorInfo> on the caller's stack.
+    let list = &mut *(lparam.0 as *mut Vec<MonitorInfo>);
+    let mut info = MONITORINFOEXW::default();
+    info.monitorInfo.cbSize = std::mem::size_of::<MONITORINFOEXW>() as u32;
+    if GetMonitorInfoW(hmon, &mut info as *mut MONITORINFOEXW as *mut _).as_bool() {
+        let r = info.monitorInfo.rcMonitor;
+        let nul = info
+            .szDevice
+            .iter()
+            .position(|&c| c == 0)
+            .unwrap_or(info.szDevice.len());
+        let name = String::from_utf16_lossy(&info.szDevice[..nul]);
+        let is_primary = (info.monitorInfo.dwFlags & 1) != 0; // MONITORINFOF_PRIMARY = 1
+        list.push(MonitorInfo {
+            index: 0,
+            name,
+            is_primary,
+            screen_rect: r,
+            rel_x: 0,
+            rel_y: 0,
+            width: (r.right - r.left).max(1),
+            height: (r.bottom - r.top).max(1),
+        });
+    }
+    BOOL(1)
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DesktopMode {
@@ -129,8 +205,15 @@ pub fn find_desktop_host() -> Result<DesktopHost> {
     })
 }
 
-/// Parents `child_hwnd` into the discovered desktop host behind desktop icons.
-pub fn attach_to_desktop(child_hwnd: HWND, host: &DesktopHost) -> Result<()> {
+/// Parents `child_hwnd` into the discovered desktop host at `(rel_x, rel_y, width, height)` behind desktop icons.
+pub fn attach_to_desktop_rect(
+    child_hwnd: HWND,
+    host: &DesktopHost,
+    rel_x: i32,
+    rel_y: i32,
+    width: i32,
+    height: i32,
+) -> Result<()> {
     // SAFETY: child_hwnd and host.target_parent are valid HWNDs owned by the current/desktop session.
     unsafe {
         SetParent(child_hwnd, host.target_parent)?;
@@ -149,16 +232,21 @@ pub fn attach_to_desktop(child_hwnd: HWND, host: &DesktopHost) -> Result<()> {
         SetWindowPos(
             child_hwnd,
             z_after,
-            0,
-            0,
-            host.width,
-            host.height,
+            rel_x,
+            rel_y,
+            width.max(1),
+            height.max(1),
             SWP_NOACTIVATE | SWP_SHOWWINDOW,
         )?;
         let _ = ShowWindow(child_hwnd, SW_SHOWNOACTIVATE);
     }
 
     Ok(())
+}
+
+/// Parents `child_hwnd` into the discovered desktop host behind desktop icons.
+pub fn attach_to_desktop(child_hwnd: HWND, host: &DesktopHost) -> Result<()> {
+    attach_to_desktop_rect(child_hwnd, host, 0, 0, host.width, host.height)
 }
 
 /// Captures the current static desktop wallpaper path so it can be restored cleanly on exit.

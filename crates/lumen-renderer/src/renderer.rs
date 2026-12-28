@@ -122,7 +122,7 @@ float4 ps_nv12(VSOut i) : SV_Target {
 struct ShaderParams {
     time: f32,
     aspect: f32,
-    _pad: [f32; 2],
+    resolution: [f32; 2],
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -166,6 +166,7 @@ pub struct D3D11Renderer {
     rtv: Option<ID3D11RenderTargetView>,
     vs: ID3D11VertexShader,
     ps: ID3D11PixelShader,
+    custom_ps: Option<ID3D11PixelShader>,
     nv12_ps: ID3D11PixelShader,
     sampler: ID3D11SamplerState,
     cbuffer: ID3D11Buffer,
@@ -342,6 +343,7 @@ impl D3D11Renderer {
             rtv: Some(rtv),
             vs: vs.expect("VS created"),
             ps: ps.expect("PS created"),
+            custom_ps: None,
             nv12_ps: nv12_ps.expect("NV12 PS created"),
             sampler: sampler.expect("Sampler created"),
             cbuffer: cbuffer.expect("CBuffer created"),
@@ -350,6 +352,25 @@ impl D3D11Renderer {
             height,
             adapter_name,
         })
+    }
+
+    pub fn load_custom_shader(&mut self, hlsl_source: &str) -> std::result::Result<(), String> {
+        let blob = compile_shader_msg(hlsl_source, "ps_main", "ps_5_0")?;
+        let mut ps = None;
+        // SAFETY: blob contains valid DXBC bytecode from D3DCompile.
+        unsafe {
+            let bytes =
+                std::slice::from_raw_parts(blob.GetBufferPointer() as *const u8, blob.GetBufferSize());
+            self.device
+                .CreatePixelShader(bytes, None, Some(&mut ps))
+                .map_err(|e| format!("CreatePixelShader failed: {e}"))?;
+        }
+        self.custom_ps = Some(ps.expect("Custom PS created"));
+        Ok(())
+    }
+
+    pub fn clear_custom_shader(&mut self) {
+        self.custom_ps = None;
     }
 
     pub fn device(&self) -> &ID3D11Device {
@@ -407,8 +428,8 @@ impl D3D11Renderer {
 
         let params = ShaderParams {
             time: time_sec,
-            aspect: self.width as f32 / self.height as f32,
-            _pad: [0.0, 0.0],
+            aspect: self.width as f32 / self.height.max(1) as f32,
+            resolution: [self.width as f32, self.height as f32],
         };
 
         // SAFETY: Map/Unmap writes a single ShaderParams struct to our dynamic constant buffer.
@@ -433,7 +454,8 @@ impl D3D11Renderer {
             self.context
                 .IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
             self.context.VSSetShader(&self.vs, None);
-            self.context.PSSetShader(&self.ps, None);
+            let active_ps = self.custom_ps.as_ref().unwrap_or(&self.ps);
+            self.context.PSSetShader(active_ps, None);
             self.context
                 .PSSetConstantBuffers(0, Some(&[Some(self.cbuffer.clone())]));
             self.context.Draw(3, 0);
@@ -629,6 +651,43 @@ fn create_rtv(
         device.CreateRenderTargetView(&backbuffer, None, Some(&mut rtv))?;
         Ok(rtv.expect("RTV created"))
     }
+}
+
+fn compile_shader_msg(source: &str, entry: &str, target: &str) -> std::result::Result<ID3DBlob, String> {
+    let entry_c = std::ffi::CString::new(entry).map_err(|e| e.to_string())?;
+    let target_c = std::ffi::CString::new(target).map_err(|e| e.to_string())?;
+    let mut code = None;
+    let mut err = None;
+    // SAFETY: source bytes, entry_c, and target_c are valid pointers for D3DCompile.
+    let hr = unsafe {
+        D3DCompile(
+            source.as_ptr() as *const _,
+            source.len(),
+            s!("lumen_wallpaper.hlsl"),
+            None,
+            None,
+            windows::core::PCSTR(entry_c.as_ptr() as *const u8),
+            windows::core::PCSTR(target_c.as_ptr() as *const u8),
+            0,
+            0,
+            &mut code,
+            Some(&mut err),
+        )
+    };
+    if let Err(e) = hr {
+        if let Some(err_blob) = err {
+            // SAFETY: err_blob is a null-terminated ANSI error string from D3DCompile.
+            let msg = unsafe {
+                std::slice::from_raw_parts(
+                    err_blob.GetBufferPointer() as *const u8,
+                    err_blob.GetBufferSize(),
+                )
+            };
+            return Err(format!("HLSL compile error: {}", String::from_utf8_lossy(msg)));
+        }
+        return Err(format!("D3DCompile failed: {e}"));
+    }
+    Ok(code.expect("D3DCompile succeeded without code blob"))
 }
 
 fn compile_shader(source: &str, entry: &str, target: &str) -> Result<ID3DBlob> {

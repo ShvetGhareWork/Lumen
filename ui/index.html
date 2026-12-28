@@ -7,411 +7,527 @@
   <style>
     :root {
       --accent: #7C9CFF;
-      --on-accent: #0B0D12;
-      --primary-container: #1E2842;
-      --on-primary-container: #DBE1FF;
+      --accent-soft: rgba(124, 156, 255, 0.14);
+      --accent-border: rgba(124, 156, 255, 0.42);
+      --on-accent: #090B10;
       --success: #4ADE80;
+      --success-soft: rgba(74, 222, 128, 0.10);
+      --success-border: rgba(74, 222, 128, 0.30);
       --warning: #FBBF24;
+      --warning-soft: rgba(251, 191, 36, 0.10);
+      --warning-border: rgba(251, 191, 36, 0.30);
       --error: #F87171;
-      --error-container: #2E1418;
-      --on-error-container: #FCA5A5;
-      --surface: #0B0D12;
-      --surface-lowest: #080A0E;
-      --surface-low: #10131A;
-      --surface-container: #141821;
-      --surface-high: #1B202C;
-      --surface-highest: #232938;
-      --on-surface: #EEF1F7;
-      --on-surface-variant: #9AA3B5;
-      --outline: #697386;
-      --outline-variant: #242A38;
+      --error-soft: rgba(248, 113, 113, 0.10);
+      --error-border: rgba(248, 113, 113, 0.32);
+
+      --bg-canvas: #090B10;
+      --bg-chrome: #0C0E14;
+      --bg-surface: #10131C;
+      --bg-elevated: #161A25;
+      --bg-highest: #1D2230;
+      --border: rgba(255, 255, 255, 0.07);
+      --border-hover: rgba(255, 255, 255, 0.14);
+      --text-primary: #ECEFF6;
+      --text-secondary: #8F98AA;
+      --text-muted: #5E6678;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       height: 100%;
-      background: var(--surface);
-      color: var(--on-surface);
-      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-      font-size: 14px;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: "Segoe UI Variable Text", "Inter", "Segoe UI", system-ui, sans-serif;
+      font-size: 13.5px;
       line-height: 20px;
       -webkit-font-smoothing: antialiased;
       overflow: hidden;
       user-select: none;
     }
-    .mono { font-family: "Source Code Pro", Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .mono { font-family: "Cascadia Code", "Source Code Pro", Consolas, monospace; font-variant-numeric: tabular-nums; }
     [hidden] { display: none !important; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.10); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.18); }
+
+    .svg-icon { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 
     .app-shell {
       height: 100vh;
       display: flex;
       flex-direction: column;
-      background: var(--surface);
-      border: 1px solid var(--outline-variant);
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
     }
 
-    /* Windows Desktop Titlebar */
+    /* Titlebar */
     .titlebar {
-      height: 36px;
+      height: 38px;
       flex-shrink: 0;
-      background: var(--surface-lowest);
-      border-bottom: 1px solid var(--outline-variant);
-      padding: 0 12px 0 16px;
+      background: var(--bg-chrome);
+      border-bottom: 1px solid var(--border);
+      padding: 0 10px 0 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
     }
-    .titlebar-left { display: flex; align-items: center; gap: 8px; }
-    .brand-mark {
-      width: 16px; height: 16px; border-radius: 4px; background: var(--accent);
+    .titlebar-left { display: flex; align-items: center; gap: 10px; }
+    .brand-ring {
+      width: 16px; height: 16px; border-radius: 9999px;
+      border: 2.5px solid var(--accent);
       display: flex; align-items: center; justify-content: center;
     }
-    .brand-mark svg { width: 11px; height: 11px; fill: var(--on-accent); }
-    .brand-name { font-size: 12px; font-weight: 600; color: var(--on-surface); }
+    .brand-ring::after { content: ""; width: 4px; height: 4px; border-radius: 9999px; background: #DBE1FF; }
+    .brand-name { font-size: 12.5px; font-weight: 600; letter-spacing: -0.01em; color: var(--text-primary); }
     .status-pill {
-      font-size: 11px; font-weight: 500; color: var(--on-surface-variant);
-      padding: 2px 8px; border-radius: 9999px;
-      background: var(--surface-container); border: 1px solid var(--outline-variant);
+      font-size: 11px; font-weight: 500; color: var(--text-secondary);
+      padding: 2px 9px; border-radius: 9999px;
+      background: var(--bg-surface); border: 1px solid var(--border);
     }
-    .win-controls { display: flex; align-items: center; gap: 4px; }
+    .win-controls { display: flex; align-items: center; gap: 2px; }
     .win-btn {
-      width: 32px; height: 28px; border: none; border-radius: 6px;
-      background: transparent; color: var(--on-surface-variant);
+      width: 34px; height: 28px; border: none; border-radius: 6px;
+      background: transparent; color: var(--text-secondary);
       display: flex; align-items: center; justify-content: center;
-      cursor: pointer; transition: background 150ms, color 150ms;
+      cursor: pointer; transition: background 140ms, color 140ms;
     }
-    .win-btn:hover { background: var(--surface-high); color: var(--on-surface); }
-    .win-btn.close:hover { background: var(--error-container); color: var(--on-error-container); }
+    .win-btn:hover { background: var(--bg-elevated); color: var(--text-primary); }
+    .win-btn.close:hover { background: var(--error-soft); color: var(--error); }
 
     /* Workspace */
     .workspace { flex: 1; display: flex; min-height: 0; }
 
-    /* Left Sidebar */
+    /* Sidebar */
     .sidebar {
-      width: 224px; flex-shrink: 0;
-      background: var(--surface-container);
-      border-right: 1px solid var(--outline-variant);
-      padding: 16px;
+      width: 220px; flex-shrink: 0;
+      background: var(--bg-chrome);
+      border-right: 1px solid var(--border);
+      padding: 14px 12px;
       display: flex; flex-direction: column; justify-content: space-between;
     }
-    .nav-list { display: flex; flex-direction: column; gap: 4px; }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
     .nav-item {
       display: flex; align-items: center; gap: 10px;
-      padding: 8px 14px; border-radius: 8px;
+      padding: 8px 12px; border-radius: 8px;
       font-size: 13px; font-weight: 500;
-      color: var(--on-surface-variant);
+      color: var(--text-secondary);
       background: transparent; border: 1px solid transparent;
       cursor: pointer; text-align: left; width: 100%;
-      transition: background 150ms, color 150ms;
+      transition: background 140ms, color 140ms, border-color 140ms;
     }
-    .nav-item:hover { background: var(--surface-high); color: var(--on-surface); }
+    .nav-item:hover { background: var(--bg-surface); color: var(--text-primary); }
     .nav-item.active {
-      background: var(--primary-container);
-      color: var(--on-primary-container);
-      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: #E2E9FF;
+      border-color: var(--accent-border);
     }
+    .nav-item.active .svg-icon { color: var(--accent); }
 
-    /* Active Wallpaper Mini-Status */
+    /* Mini Status */
     .mini-status {
-      border-radius: 12px; background: var(--surface-low);
-      border: 1px solid var(--outline-variant); padding: 10px;
+      border-radius: 10px; background: var(--bg-surface);
+      border: 1px solid var(--border); padding: 10px;
       display: flex; flex-direction: column; gap: 8px;
     }
-    .mini-row { display: flex; align-items: center; gap: 8px; }
+    .mini-row { display: flex; align-items: center; gap: 9px; }
     .mini-thumb {
-      width: 44px; height: 30px; border-radius: 6px;
-      background: linear-gradient(135deg, #1E2842 0%, #0B0D12 100%);
-      border: 1px solid var(--outline-variant);
+      width: 36px; height: 26px; border-radius: 6px;
+      background: linear-gradient(135deg, #1A2440 0%, #0D1018 100%);
+      border: 1px solid var(--border);
       display: flex; align-items: center; justify-content: center;
       flex-shrink: 0; color: var(--accent);
     }
     .mini-meta { min-width: 0; flex: 1; }
-    .mini-title { font-size: 12px; font-weight: 600; color: var(--on-surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .mini-sub { font-size: 11px; color: var(--on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mini-title { font-size: 12px; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mini-sub { font-size: 11px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .mini-footer {
       display: flex; align-items: center; justify-content: space-between;
-      padding-top: 6px; border-top: 1px solid var(--outline-variant);
+      padding-top: 7px; border-top: 1px solid var(--border);
     }
-    .state-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 500; }
-    .dot { width: 6px; height: 6px; border-radius: 9999px; background: var(--outline); }
+    .state-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 500; color: var(--text-secondary); }
+    .dot { width: 6px; height: 6px; border-radius: 9999px; background: var(--text-muted); }
     .dot.active { background: var(--success); }
     .dot.paused { background: var(--warning); }
+
+    /* Buttons */
+    .btn-primary {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 7px 14px; border-radius: 8px; border: none;
+      background: var(--accent); color: var(--on-accent);
+      font-size: 12.5px; font-weight: 600; cursor: pointer;
+      transition: opacity 140ms, transform 120ms;
+    }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-primary:active { transform: scale(0.985); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-secondary {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 7px 13px; border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface); color: var(--text-primary);
+      font-size: 12.5px; font-weight: 500; cursor: pointer;
+      transition: background 140ms, border-color 140ms;
+    }
+    .btn-secondary:hover { background: var(--bg-elevated); border-color: var(--border-hover); }
     .btn-xs {
-      padding: 3px 8px; border-radius: 6px;
-      border: 1px solid var(--outline-variant);
-      background: var(--surface-high); color: var(--on-surface);
+      padding: 3px 9px; border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated); color: var(--text-primary);
       font-size: 11px; font-weight: 500; cursor: pointer;
     }
-    .btn-xs:hover { background: var(--surface-highest); }
+    .btn-xs:hover { background: var(--bg-highest); }
     .btn-xs:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    /* Shared Main Content */
+    /* Content Panes */
     .main-pane { flex: 1; display: flex; min-width: 0; min-height: 0; }
     .main-scroll {
-      flex: 1; padding: 24px;
-      display: flex; flex-direction: column; gap: 20px;
+      flex: 1; padding: 28px 32px;
+      display: flex; flex-direction: column; gap: 22px;
       min-width: 0; overflow-y: auto;
     }
-    .header-row {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 16px; flex-wrap: wrap;
-    }
-    h1 { font-size: 24px; line-height: 32px; letter-spacing: -0.4px; font-weight: 600; }
-    .subtitle { font-size: 12px; color: var(--on-surface-variant); margin-top: 2px; }
+    .header-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    h1 { font-size: 22px; line-height: 28px; letter-spacing: -0.025em; font-weight: 600; }
+    .subtitle { font-size: 12.5px; color: var(--text-secondary); margin-top: 2px; }
     .header-actions { display: flex; align-items: center; gap: 8px; }
 
-    .btn-primary {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      padding: 8px 14px; border-radius: 8px; border: none;
-      background: var(--accent); color: var(--on-accent);
-      font-size: 13px; font-weight: 600; cursor: pointer; transition: opacity 150ms;
-    }
-    .btn-primary:hover { opacity: 0.9; }
-    .btn-secondary {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      padding: 8px 14px; border-radius: 8px;
-      border: 1px solid var(--outline-variant);
-      background: var(--surface-container); color: var(--on-surface);
-      font-size: 13px; font-weight: 500; cursor: pointer; transition: background 150ms;
-    }
-    .btn-secondary:hover { background: var(--surface-high); }
-
     .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-    .search-wrap { position: relative; width: 320px; }
-    .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--on-surface-variant); pointer-events: none; }
+    .search-wrap { position: relative; width: 300px; }
+    .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
     .search-input {
-      width: 100%; padding: 8px 54px 8px 34px; border-radius: 8px;
-      background: var(--surface-container); border: 1px solid var(--outline-variant);
-      color: var(--on-surface); font-size: 13px; outline: none;
+      width: 100%; padding: 7px 54px 7px 34px; border-radius: 8px;
+      background: var(--bg-surface); border: 1px solid var(--border);
+      color: var(--text-primary); font-size: 13px; outline: none;
+      transition: border-color 140ms;
     }
-    .search-input:focus { border-color: var(--accent); }
+    .search-input::placeholder { color: var(--text-muted); }
+    .search-input:focus { border-color: var(--accent-border); }
     .kbd {
-      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
-      font-size: 11px; color: var(--on-surface-variant);
+      position: absolute; right: 9px; top: 50%; transform: translateY(-50%);
+      font-size: 10.5px; color: var(--text-muted);
       padding: 1px 6px; border-radius: 5px;
-      background: var(--surface-high); border: 1px solid var(--outline-variant);
+      background: var(--bg-elevated); border: 1px solid var(--border);
       pointer-events: none;
     }
-    .chips { display: flex; align-items: center; gap: 8px; }
+    .chips { display: flex; align-items: center; gap: 6px; }
     .chip {
       display: inline-flex; align-items: center; gap: 6px;
-      padding: 6px 14px; border-radius: 9999px;
+      padding: 5px 13px; border-radius: 9999px;
       font-size: 12px; font-weight: 500;
-      background: var(--surface-container); color: var(--on-surface-variant);
-      border: 1px solid var(--outline-variant); cursor: pointer;
+      background: var(--bg-surface); color: var(--text-secondary);
+      border: 1px solid var(--border); cursor: pointer;
+      transition: all 140ms;
     }
-    .chip:hover { background: var(--surface-high); color: var(--on-surface); }
-    .chip.selected { background: var(--primary-container); color: var(--on-primary-container); border-color: var(--accent); }
+    .chip:hover { background: var(--bg-elevated); color: var(--text-primary); }
+    .chip.selected { background: var(--accent-soft); color: #E2E9FF; border-color: var(--accent-border); }
 
     .error-banner {
       padding: 10px 14px; border-radius: 8px;
-      background: var(--error-container); color: var(--on-error-container);
-      border: 1px solid rgba(248, 113, 113, 0.35);
-      font-size: 13px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: var(--error-soft); color: #FCA5A5;
+      border: 1px solid var(--error-border);
+      font-size: 12.5px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
 
     /* Library Grid */
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(268px, 1fr)); gap: 16px; }
     .card {
-      border-radius: 12px; background: var(--surface-container);
-      border: 1px solid var(--outline-variant); overflow: hidden;
-      display: flex; flex-direction: column; transition: border-color 180ms, background 180ms;
+      border-radius: 11px; background: var(--bg-surface);
+      border: 1px solid var(--border); overflow: hidden;
+      display: flex; flex-direction: column; transition: border-color 160ms, background 160ms;
     }
-    .card:hover { background: var(--surface-high); border-color: var(--outline); }
-    .card.active { border: 2px solid var(--accent); }
+    .card:hover { background: var(--bg-elevated); border-color: var(--border-hover); }
+    .card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-border); }
     .card-preview {
       aspect-ratio: 16 / 9;
-      background: radial-gradient(circle at 30% 35%, #233158 0%, #10131A 65%, #080A0E 100%);
+      background: radial-gradient(circle at 28% 30%, #1C2747 0%, #0E121B 62%, #080A0F 100%);
       position: relative; display: flex; align-items: center; justify-content: center;
       overflow: hidden; cursor: pointer;
     }
-    .card-preview-label { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--on-surface-variant); font-size: 12px; }
+    .card-preview.shader-bg {
+      background: radial-gradient(circle at 70% 30%, #24385E 0%, #121829 58%, #090B10 100%);
+    }
+    .card-preview-label { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 11.5px; }
     .badge-display {
-      position: absolute; top: 10px; left: 10px;
+      position: absolute; top: 9px; left: 9px;
       display: inline-flex; align-items: center; gap: 4px;
       padding: 2px 8px; border-radius: 9999px;
       background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 600;
     }
-    .fav-btn {
-      position: absolute; top: 10px; right: 10px;
-      width: 28px; height: 28px; border-radius: 9999px;
-      background: rgba(11, 13, 18, 0.8); border: 1px solid var(--outline-variant);
-      color: var(--on-surface-variant); display: flex; align-items: center; justify-content: center; cursor: pointer;
+    .badge-kind {
+      position: absolute; top: 9px; left: 9px;
+      padding: 2px 8px; border-radius: 9999px;
+      background: rgba(9, 11, 16, 0.78); color: var(--text-secondary);
+      border: 1px solid var(--border); font-size: 10.5px; font-weight: 500;
     }
-    .fav-btn.is-fav { color: var(--accent); border-color: var(--accent); }
-    .card-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .fav-btn {
+      position: absolute; top: 9px; right: 9px;
+      width: 28px; height: 28px; border-radius: 9999px;
+      background: rgba(9, 11, 16, 0.75); border: 1px solid var(--border);
+      color: var(--text-secondary); display: flex; align-items: center; justify-content: center; cursor: pointer;
+      transition: color 140ms, border-color 140ms;
+    }
+    .fav-btn:hover { color: var(--text-primary); }
+    .fav-btn.is-fav { color: var(--accent); border-color: var(--accent-border); }
+    .card-body { padding: 13px 14px; display: flex; flex-direction: column; gap: 10px; }
     .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-    .card-title { font-size: 14px; font-weight: 600; color: var(--on-surface); word-break: break-word; }
-    .card-meta { font-size: 12px; color: var(--on-surface-variant); margin-top: 2px; }
-    .card-size { font-size: 12px; color: var(--on-surface-variant); flex-shrink: 0; }
+    .card-title { font-size: 13.5px; font-weight: 600; color: var(--text-primary); word-break: break-word; }
+    .card-meta { font-size: 11.5px; color: var(--text-secondary); margin-top: 2px; }
+    .card-size { font-size: 11.5px; color: var(--text-secondary); flex-shrink: 0; }
     .card-size.active-text { color: var(--accent); font-weight: 600; }
     .card-actions { display: flex; align-items: center; gap: 6px; }
     .card-actions .btn-apply {
-      flex: 1; padding: 6px 10px; border-radius: 8px;
-      border: 1px solid var(--outline-variant); background: var(--surface-highest);
-      color: var(--on-surface); font-size: 12px; font-weight: 600; cursor: pointer;
+      flex: 1; padding: 6px 10px; border-radius: 7px;
+      border: 1px solid var(--border); background: var(--bg-highest);
+      color: var(--text-primary); font-size: 12px; font-weight: 500; cursor: pointer;
+      transition: background 140ms, color 140ms, border-color 140ms;
     }
-    .card-actions .btn-apply:hover { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+    .card-actions .btn-apply:hover { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
     .card.active .card-actions .btn-apply {
-      background: var(--primary-container); color: var(--on-primary-container); border-color: var(--accent);
+      background: var(--accent-soft); color: #E2E9FF; border-color: var(--accent-border);
     }
     .btn-icon-sm {
-      padding: 6px 9px; border-radius: 8px;
-      border: 1px solid var(--outline-variant); background: transparent;
-      color: var(--on-surface-variant); font-size: 12px; cursor: pointer;
+      padding: 6px 9px; border-radius: 7px;
+      border: 1px solid var(--border); background: transparent;
+      color: var(--text-secondary); font-size: 12px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
     }
-    .btn-icon-sm:hover { background: var(--surface-highest); color: var(--on-surface); }
-    .btn-icon-sm.danger:hover { background: var(--error-container); color: var(--on-error-container); }
+    .btn-icon-sm:hover { background: var(--bg-highest); color: var(--text-primary); }
+    .btn-icon-sm.danger:hover { background: var(--error-soft); color: var(--error); border-color: var(--error-border); }
 
     .empty-state {
-      flex: 1; border-radius: 12px; background: var(--surface-container);
-      border: 1px solid var(--outline-variant); padding: 40px 24px;
+      flex: 1; border-radius: 12px; background: var(--bg-surface);
+      border: 1px solid var(--border); padding: 48px 24px;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       text-align: center; gap: 12px;
     }
     .empty-icon {
-      width: 48px; height: 48px; border-radius: 12px;
-      background: var(--surface-high); border: 1px solid var(--outline-variant);
-      display: flex; align-items: center; justify-content: center; color: var(--on-surface-variant);
+      width: 44px; height: 44px; border-radius: 10px;
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center; color: var(--text-secondary);
     }
 
     /* Preview Screen */
-    .preview-stage-col {
-      flex: 1; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0;
-    }
+    .preview-stage-col { flex: 1; padding: 24px 28px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
     .preview-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .preview-title-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .icon-btn-sq {
       width: 34px; height: 34px; border-radius: 8px;
-      background: var(--surface-container); border: 1px solid var(--outline-variant);
-      color: var(--on-surface-variant); display: flex; align-items: center; justify-content: center;
+      background: var(--bg-surface); border: 1px solid var(--border);
+      color: var(--text-secondary); display: flex; align-items: center; justify-content: center;
       cursor: pointer; flex-shrink: 0;
     }
-    .icon-btn-sq:hover { background: var(--surface-high); color: var(--on-surface); }
+    .icon-btn-sq:hover { background: var(--bg-elevated); color: var(--text-primary); }
     .preview-box-wrap { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
     .preview-box {
       position: relative; width: 100%; max-height: 100%; aspect-ratio: 16 / 9;
       border-radius: 12px; overflow: hidden;
-      background: var(--surface-lowest); border: 1px solid var(--outline-variant);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      background: #06080C; border: 1px solid var(--border);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
     }
     .preview-video { width: 100%; height: 100%; object-fit: cover; background: #000; display: block; }
+    .shader-stage {
+      width: 100%; height: 100%;
+      background: radial-gradient(circle at 35% 40%, #243868 0%, #101628 55%, #07090F 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+      color: var(--text-secondary);
+    }
     .live-badge {
       position: absolute; top: 12px; left: 12px;
       display: inline-flex; align-items: center; gap: 6px;
       padding: 4px 10px; border-radius: 9999px;
-      background: rgba(11, 13, 18, 0.82); border: 1px solid var(--outline-variant);
-      font-size: 11px; color: var(--on-surface);
+      background: rgba(9, 11, 16, 0.80); border: 1px solid var(--border);
+      font-size: 11px; color: var(--text-primary);
     }
     .transport-bar {
       position: absolute; left: 12px; right: 12px; bottom: 12px;
       padding: 8px 14px; border-radius: 8px;
-      background: rgba(11, 13, 18, 0.88); border: 1px solid var(--outline-variant);
+      background: rgba(9, 11, 16, 0.88); border: 1px solid var(--border);
       display: flex; align-items: center; gap: 12px;
     }
     .transport-play {
-      width: 30px; height: 30px; border-radius: 9999px; border: none;
+      width: 28px; height: 28px; border-radius: 9999px; border: none;
       background: var(--accent); color: var(--on-accent);
-      display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
     }
-    .progress-track { flex: 1; height: 6px; border-radius: 9999px; background: var(--surface-highest); overflow: hidden; cursor: pointer; }
+    .progress-track { flex: 1; height: 5px; border-radius: 9999px; background: var(--bg-highest); overflow: hidden; cursor: pointer; }
     .progress-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 9999px; }
 
     .inspector {
-      width: 312px; flex-shrink: 0;
-      background: var(--surface-container); border-left: 1px solid var(--outline-variant);
+      width: 300px; flex-shrink: 0;
+      background: var(--bg-chrome); border-left: 1px solid var(--border);
       padding: 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 20px;
       overflow-y: auto;
     }
     .inspector-sections { display: flex; flex-direction: column; gap: 20px; }
-    .sec-title { font-size: 13px; font-weight: 600; color: var(--on-surface); margin-bottom: 8px; }
+    .sec-title { font-size: 12.5px; font-weight: 600; color: var(--text-primary); margin-bottom: 8px; }
+    .monitor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 8px; }
     .monitor-card {
       padding: 10px; border-radius: 8px;
-      background: var(--primary-container); border: 1px solid var(--accent);
-      color: var(--on-primary-container);
+      background: var(--accent-soft); border: 1px solid var(--accent-border);
+      color: #E2E9FF;
     }
     .fit-group {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px;
-      border-radius: 8px; background: var(--surface-low); border: 1px solid var(--outline-variant);
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; padding: 3px;
+      border-radius: 8px; background: var(--bg-surface); border: 1px solid var(--border);
     }
     .fit-btn {
       padding: 6px 4px; border-radius: 6px; border: none;
-      background: transparent; color: var(--on-surface-variant);
+      background: transparent; color: var(--text-secondary);
       font-size: 12px; font-weight: 500; cursor: pointer;
     }
-    .fit-btn.selected { background: var(--primary-container); color: var(--on-primary-container); }
+    .fit-btn.selected { background: var(--accent-soft); color: #E2E9FF; }
     .slider-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
     input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-    .inspector-actions {
-      display: flex; flex-direction: column; gap: 8px;
-      padding-top: 16px; border-top: 1px solid var(--outline-variant);
-    }
+    .inspector-actions { display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid var(--border); }
 
     /* Import Screen */
-    .import-container { max-width: 740px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+    .narrow-container { max-width: 740px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
     .dropzone {
-      border-radius: 12px; background: var(--surface-container);
-      border: 2px dashed var(--outline-variant); padding: 40px 24px;
+      border-radius: 12px; background: var(--bg-surface);
+      border: 1.5px dashed rgba(255, 255, 255, 0.14); padding: 40px 24px;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      text-align: center; gap: 14px; cursor: pointer; transition: border-color 180ms, background 180ms;
+      text-align: center; gap: 14px; cursor: pointer; transition: border-color 160ms, background 160ms;
     }
-    .dropzone.dragover, .dropzone:hover { border-color: var(--accent); background: var(--surface-high); }
+    .dropzone.dragover, .dropzone:hover { border-color: var(--accent); background: var(--bg-elevated); }
     .drop-icon {
-      width: 52px; height: 52px; border-radius: 12px;
-      background: var(--primary-container); border: 1px solid var(--accent);
-      color: var(--on-primary-container); display: flex; align-items: center; justify-content: center; font-size: 22px;
+      width: 48px; height: 48px; border-radius: 12px;
+      background: var(--accent-soft); border: 1px solid var(--accent-border);
+      color: var(--accent); display: flex; align-items: center; justify-content: center;
     }
     .queue-list { display: flex; flex-direction: column; gap: 10px; }
     .queue-card {
-      border-radius: 12px; background: var(--surface-container);
-      border: 1px solid var(--outline-variant); padding: 14px 16px;
+      border-radius: 10px; background: var(--bg-surface);
+      border: 1px solid var(--border); padding: 13px 16px;
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
-    .queue-card.error { background: var(--error-container); border-color: var(--error); color: var(--on-error-container); }
+    .queue-card.error { background: var(--error-soft); border-color: var(--error-border); color: #FCA5A5; }
     .queue-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
-    .queue-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .queue-sub { font-size: 12px; color: var(--on-surface-variant); margin-top: 2px; }
-    .queue-card.error .queue-sub { color: var(--on-error-container); }
+    .queue-title { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .queue-sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+    .queue-card.error .queue-sub { color: #FCA5A5; }
+
+    /* Settings Screen */
+    .settings-group { display: flex; flex-direction: column; gap: 8px; }
+    .group-label { font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 2px; }
+    .setting-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 18px;
+      padding: 14px 16px; border-radius: 10px;
+      background: var(--bg-surface); border: 1px solid var(--border);
+    }
+    .setting-title { font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
+    .setting-desc { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+    .switch {
+      position: relative; width: 42px; height: 24px; border-radius: 9999px;
+      background: var(--bg-highest); border: 1px solid var(--border-hover);
+      cursor: pointer; flex-shrink: 0; transition: background 150ms, border-color 150ms;
+    }
+    .switch::after {
+      content: ""; position: absolute; top: 2px; left: 2px;
+      width: 18px; height: 18px; border-radius: 9999px;
+      background: var(--text-secondary); transition: transform 150ms, background 150ms;
+    }
+    .switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
+    .switch[aria-checked="true"]::after { transform: translateX(18px); background: var(--on-accent); }
+
+    .seg-group {
+      display: inline-flex; align-items: center; padding: 3px; border-radius: 8px;
+      background: var(--bg-canvas); border: 1px solid var(--border); flex-shrink: 0;
+    }
+    .seg-btn {
+      padding: 5px 11px; border-radius: 6px; border: none;
+      background: transparent; color: var(--text-secondary);
+      font-size: 12px; cursor: pointer;
+    }
+    .seg-btn.selected { background: var(--accent-soft); color: #E2E9FF; }
+
+    /* Performance Screen */
+    .perf-banner {
+      padding: 14px 16px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      border: 1px solid var(--border); background: var(--bg-surface);
+    }
+    .perf-banner.active { background: var(--success-soft); border-color: var(--success-border); color: #BBF7D0; }
+    .perf-banner.paused { background: var(--warning-soft); border-color: var(--warning-border); color: #FDE68A; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .metric-card {
+      padding: 16px; border-radius: 10px;
+      background: var(--bg-surface); border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .metric-head { display: flex; align-items: center; justify-content: space-between; color: var(--text-secondary); font-size: 12px; font-weight: 500; }
+    .metric-val-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .metric-val { font-size: 24px; font-weight: 600; color: var(--text-primary); letter-spacing: -0.02em; }
+    .metric-sub { font-size: 11.5px; color: var(--text-secondary); }
+    .mon-table {
+      border-radius: 10px; background: var(--bg-surface);
+      border: 1px solid var(--border); overflow: hidden;
+    }
+    .mon-row {
+      padding: 13px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .mon-row:last-child { border-bottom: none; }
   </style>
 </head>
 <body>
   <div class="app-shell">
-    <!-- Windows Desktop Titlebar -->
+    <!-- Titlebar -->
     <header class="titlebar" data-tauri-drag-region>
       <div class="titlebar-left" data-tauri-drag-region>
-        <span class="brand-mark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg></span>
+        <span class="brand-ring"></span>
         <span class="brand-name">Lumen</span>
         <span id="titlebar-pill" class="status-pill">Idle</span>
       </div>
       <div class="win-controls">
-        <button type="button" id="btn-min" class="win-btn" aria-label="Minimize window">─</button>
-        <button type="button" id="btn-max" class="win-btn" aria-label="Maximize window">□</button>
-        <button type="button" id="btn-close" class="win-btn close" aria-label="Close to tray">✕</button>
+        <button type="button" id="btn-min" class="win-btn" aria-label="Minimize">
+          <svg class="svg-icon" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <button type="button" id="btn-max" class="win-btn" aria-label="Maximize">
+          <svg class="svg-icon" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1.5"/></svg>
+        </button>
+        <button type="button" id="btn-close" class="win-btn close" aria-label="Close to tray">
+          <svg class="svg-icon" viewBox="0 0 24 24"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+        </button>
       </div>
     </header>
 
     <div class="workspace">
-      <!-- Left Sidebar -->
+      <!-- Sidebar -->
       <aside class="sidebar">
         <nav class="nav-list" aria-label="Primary">
           <button type="button" id="nav-library" class="nav-item active" onclick="switchTab('library')">
-            <span>▦</span><span>Library</span>
+            <svg class="svg-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span>Library</span>
           </button>
           <button type="button" id="nav-preview" class="nav-item" onclick="switchTab('preview')">
-            <span>▶</span><span>Preview</span>
+            <svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="10,8.5 16,12 10,15.5"/></svg>
+            <span>Preview</span>
           </button>
           <button type="button" id="nav-import" class="nav-item" onclick="switchTab('import')">
-            <span>⇪</span><span>Import</span>
+            <svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 15V4"/><path d="M7 9l5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            <span>Import</span>
+          </button>
+          <button type="button" id="nav-settings" class="nav-item" onclick="switchTab('settings')">
+            <svg class="svg-icon" viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>
+            <span>Settings</span>
+          </button>
+          <button type="button" id="nav-performance" class="nav-item" onclick="switchTab('performance')">
+            <svg class="svg-icon" viewBox="0 0 24 24"><polyline points="3,16 8,11 13,14 21,6"/><polyline points="16,6 21,6 21,11"/></svg>
+            <span>Performance</span>
           </button>
         </nav>
 
         <!-- Active Wallpaper Mini-Status -->
         <div class="mini-status">
           <div class="mini-row">
-            <div class="mini-thumb">▶</div>
+            <div class="mini-thumb">
+              <svg class="svg-icon" style="width:14px;height:14px;" viewBox="0 0 24 24"><polygon points="7,5 19,12 7,19"/></svg>
+            </div>
             <div class="mini-meta">
               <p id="mini-title" class="mini-title">No Wallpaper</p>
-              <p id="mini-sub" class="mini-sub mono">Display 1 · 30 fps cap</p>
+              <p id="mini-sub" class="mini-sub mono">Display 1 · 30 fps</p>
             </div>
           </div>
           <div class="mini-footer">
@@ -430,11 +546,14 @@
           <div class="header-row">
             <div>
               <h1>Wallpaper Library</h1>
-              <p id="library-subtitle" class="subtitle">0 wallpapers installed · Hardware-decoded MP4</p>
+              <p id="library-subtitle" class="subtitle">0 wallpapers installed</p>
             </div>
             <div class="header-actions">
               <button type="button" id="btn-restore-default" class="btn-secondary">Restore Default</button>
-              <button type="button" class="btn-primary" onclick="switchTab('import')">+ Import MP4</button>
+              <button type="button" class="btn-primary" onclick="switchTab('import')">
+                <svg class="svg-icon" style="width:14px;height:14px;" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Import</span>
+              </button>
             </div>
           </div>
 
@@ -445,23 +564,27 @@
 
           <div class="toolbar">
             <div class="search-wrap">
-              <span class="search-icon">⌕</span>
-              <input id="library-search" class="search-input" type="search" placeholder="Search wallpapers..." aria-label="Search wallpapers">
+              <svg class="svg-icon search-icon" style="width:15px;height:15px;" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+              <input id="library-search" class="search-input" type="search" placeholder="Search wallpapers or shaders..." aria-label="Search wallpapers">
               <span class="kbd mono">Ctrl+K</span>
             </div>
             <div class="chips" role="group" aria-label="Filter wallpapers">
-              <button type="button" id="chip-all" class="chip selected" aria-pressed="true">All</button>
-              <button type="button" id="chip-fav" class="chip" aria-pressed="false">♥ Favourites</button>
+              <button type="button" class="chip selected" data-filter="all" onclick="setFilter('all', this)">All</button>
+              <button type="button" class="chip" data-filter="video" onclick="setFilter('video', this)">Video</button>
+              <button type="button" class="chip" data-filter="shader" onclick="setFilter('shader', this)">Shader</button>
+              <button type="button" class="chip" data-filter="fav" onclick="setFilter('fav', this)">Favourites</button>
             </div>
           </div>
 
           <section id="view-grid" class="grid"></section>
 
           <section id="view-empty" class="empty-state" hidden>
-            <div class="empty-icon">▣</div>
+            <div class="empty-icon">
+              <svg class="svg-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="18" x2="12" y2="21"/></svg>
+            </div>
             <div>
-              <h2 style="font-size:16px;font-weight:600;">No wallpapers found</h2>
-              <p class="subtitle" style="margin-top:4px;">Import a local MP4 video wallpaper to add it to your library.</p>
+              <h2 style="font-size:15px;font-weight:600;">No wallpapers match</h2>
+              <p class="subtitle" style="margin-top:4px;">Clear your filter or import a local MP4 or HLSL shader file.</p>
             </div>
             <div style="display:flex;gap:8px;margin-top:4px;">
               <button type="button" id="btn-clear-filters" class="btn-secondary" hidden>Clear Filters</button>
@@ -476,29 +599,38 @@
         <div class="preview-stage-col">
           <div class="preview-header">
             <div class="preview-title-row">
-              <button type="button" class="icon-btn-sq" onclick="switchTab('library')" aria-label="Back to Library">←</button>
+              <button type="button" class="icon-btn-sq" onclick="switchTab('library')" aria-label="Back to Library">
+                <svg class="svg-icon" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12,19 5,12 12,5"/></svg>
+              </button>
               <div style="min-width:0;">
-                <h1 id="prev-title" style="font-size:20px;line-height:28px;">Select a Wallpaper</h1>
+                <h1 id="prev-title" style="font-size:19px;line-height:26px;">Select a Wallpaper</h1>
                 <p id="prev-meta" class="subtitle mono">No wallpaper selected</p>
               </div>
             </div>
-            <button type="button" id="prev-fav-btn" class="icon-btn-sq" aria-label="Toggle favourite">♡</button>
+            <button type="button" id="prev-fav-btn" class="icon-btn-sq" aria-label="Toggle favourite">
+              <svg class="svg-icon" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+            </button>
           </div>
 
           <div class="preview-box-wrap">
             <div class="preview-box">
               <video id="prev-video" class="preview-video" loop muted autoplay playsinline></video>
+              <div id="prev-shader-stage" class="shader-stage" hidden>
+                <svg class="svg-icon" style="width:28px;height:28px;color:var(--accent);" viewBox="0 0 24 24"><polygon points="12,2 22,8.5 22,15.5 12,22 2,15.5 2,8.5"/></svg>
+                <span style="font-size:13px;font-weight:600;color:var(--text-primary);">Real-time HLSL Pixel Shader</span>
+                <span id="prev-shader-name" class="mono" style="font-size:11.5px;">Renders natively on Direct3D 11</span>
+              </div>
               <div class="live-badge">
                 <span class="dot active"></span>
                 <span id="prev-live-label" class="mono">PREVIEW · 30 FPS</span>
               </div>
-              <div class="transport-bar">
-                <button type="button" id="prev-play-btn" class="transport-play" aria-label="Pause preview">❚❚</button>
-                <span id="prev-time" class="mono" style="font-size:12px;">00:00 / 00:00</span>
-                <div id="prev-track" class="progress-track">
-                  <div id="prev-fill" class="progress-fill"></div>
-                </div>
-                <span id="prev-fit-badge" style="font-size:12px;color:var(--on-surface-variant);">Fill · 1.00x</span>
+              <div id="prev-transport" class="transport-bar">
+                <button type="button" id="prev-play-btn" class="transport-play" aria-label="Pause preview">
+                  <svg id="prev-play-svg" class="svg-icon" style="width:13px;height:13px;" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                </button>
+                <span id="prev-time" class="mono" style="font-size:11.5px;">00:00 / 00:00</span>
+                <div id="prev-track" class="progress-track"><div id="prev-fill" class="progress-fill"></div></div>
+                <span id="prev-fit-badge" style="font-size:11.5px;color:var(--text-secondary);">Fill · 1.00x</span>
               </div>
             </div>
           </div>
@@ -508,16 +640,19 @@
           <div class="inspector-sections">
             <section>
               <h2 class="sec-title">Target Monitor</h2>
-              <div id="prev-monitor-card" class="monitor-card">
-                <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;">
-                  <span>🖥</span><span>Primary</span>
+              <div id="prev-monitor-grid" class="monitor-grid">
+                <div class="monitor-card">
+                  <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;">
+                    <svg class="svg-icon" style="width:14px;height:14px;" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                    <span>Primary</span>
+                  </div>
+                  <div id="prev-mon-name" style="font-size:12px;font-weight:600;">Display 1</div>
+                  <div id="prev-mon-res" class="mono" style="font-size:11px;">1920×1080</div>
                 </div>
-                <div id="prev-mon-name" style="font-size:12px;font-weight:600;">Display 1</div>
-                <div id="prev-mon-res" class="mono" style="font-size:11px;">1920×1080</div>
               </div>
             </section>
 
-            <section>
+            <section id="prev-fit-section">
               <h2 class="sec-title">Fit Mode</h2>
               <div class="fit-group" role="group" aria-label="Fit mode">
                 <button type="button" class="fit-btn selected" data-fit="Fill" onclick="setFitMode('Fill')">Fill</button>
@@ -527,17 +662,17 @@
               </div>
             </section>
 
-            <section>
+            <section id="prev-speed-section">
               <div class="slider-row">
                 <span class="sec-title" style="margin:0;">Speed</span>
-                <span id="prev-speed-val" class="mono" style="font-size:12px;color:var(--on-surface-variant);">1.00x</span>
+                <span id="prev-speed-val" class="mono" style="font-size:12px;color:var(--text-secondary);">1.00x</span>
               </div>
               <input id="prev-speed-slider" type="range" min="0.25" max="2.0" step="0.25" value="1.0" oninput="setPreviewSpeed(this.value)">
             </section>
           </div>
 
           <div class="inspector-actions">
-            <button type="button" id="prev-apply-btn" class="btn-primary">✓ Apply to Display 1</button>
+            <button type="button" id="prev-apply-btn" class="btn-primary">Apply to Display 1</button>
             <button type="button" id="prev-reset-btn" class="btn-secondary">Reset Defaults</button>
           </div>
         </aside>
@@ -546,27 +681,164 @@
       <!-- TAB 3: IMPORT -->
       <main id="tab-import" class="main-pane" hidden>
         <div class="main-scroll">
-          <div class="import-container">
+          <div class="narrow-container">
             <div>
               <h1>Import Wallpaper</h1>
-              <p class="subtitle">Add local MP4 video loops to your Lumen library.</p>
+              <p class="subtitle">Add local MP4 video loops or HLSL pixel shaders to your Lumen library.</p>
             </div>
 
-            <div id="import-dropzone" class="dropzone" tabindex="0" role="region" aria-label="Drop video files here">
-              <div class="drop-icon">⇪</div>
+            <div id="import-dropzone" class="dropzone" tabindex="0" role="region" aria-label="Drop wallpaper files here">
+              <div class="drop-icon">
+                <svg class="svg-icon" style="width:22px;height:22px;" viewBox="0 0 24 24"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              </div>
               <div>
-                <h2 style="font-size:16px;font-weight:600;">Drop MP4 video files here</h2>
-                <p class="subtitle" style="margin-top:4px;">Supports hardware-decoded MP4, M4V, and MOV video loops.</p>
+                <h2 style="font-size:15px;font-weight:600;">Drop video or shader files here</h2>
+                <p class="subtitle" style="margin-top:4px;">Supports hardware-decoded MP4, M4V, MOV, and HLSL shaders.</p>
               </div>
               <button type="button" id="btn-browse-import" class="btn-primary">Browse Files</button>
             </div>
 
             <section style="display:flex;flex-direction:column;gap:10px;">
               <div style="display:flex;align-items:center;justify-content:space-between;">
-                <h2 style="font-size:14px;font-weight:600;">Import Queue</h2>
+                <h2 style="font-size:13.5px;font-weight:600;">Import Queue</h2>
                 <span id="import-queue-count" class="mono subtitle">0 items</span>
               </div>
               <div id="import-queue" class="queue-list"></div>
+            </section>
+          </div>
+        </div>
+      </main>
+
+      <!-- TAB 4: SETTINGS -->
+      <main id="tab-settings" class="main-pane" hidden>
+        <div class="main-scroll">
+          <div class="narrow-container">
+            <div>
+              <h1>Settings</h1>
+              <p class="subtitle">Configure Windows startup behavior, frame-rate caps, and automatic power rules.</p>
+            </div>
+
+            <section class="settings-group">
+              <div class="group-label">Windows &amp; Startup</div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">Start with Windows</div>
+                  <div class="setting-desc">Launch Lumen in the system tray when you sign in to Windows.</div>
+                </div>
+                <button type="button" id="set-startup" role="switch" aria-checked="false" class="switch" onclick="toggleSettingSwitch(this)"></button>
+              </div>
+            </section>
+
+            <section class="settings-group">
+              <div class="group-label">Playback &amp; Power Rules</div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">FPS limit</div>
+                  <div class="setting-desc">Cap wallpaper rendering frame rate to reduce GPU load and fan noise.</div>
+                </div>
+                <div class="seg-group" role="group" aria-label="FPS limit">
+                  <button type="button" class="seg-btn mono selected" data-fps="30" onclick="selectFpsSetting(30)">30</button>
+                  <button type="button" class="seg-btn mono" data-fps="60" onclick="selectFpsSetting(60)">60</button>
+                  <button type="button" class="seg-btn mono" data-fps="120" onclick="selectFpsSetting(120)">120</button>
+                  <button type="button" class="seg-btn mono" data-fps="144" onclick="selectFpsSetting(144)">144</button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">Pause on fullscreen or maximized</div>
+                  <div class="setting-desc">Automatically suspend wallpaper rendering when a window covers the desktop.</div>
+                </div>
+                <button type="button" id="set-occlusion" role="switch" aria-checked="true" class="switch" onclick="toggleSettingSwitch(this)"></button>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">Pause on battery</div>
+                  <div class="setting-desc">Freeze live playback when running on laptop battery power.</div>
+                </div>
+                <button type="button" id="set-battery" role="switch" aria-checked="false" class="switch" onclick="toggleSettingSwitch(this)"></button>
+              </div>
+            </section>
+
+            <section class="settings-group">
+              <div class="group-label">Library &amp; Preferences</div>
+              <div class="setting-row">
+                <div style="min-width:0;">
+                  <div class="setting-title">Data folder</div>
+                  <div id="set-data-dir" class="setting-desc mono" style="overflow:hidden;text-overflow:ellipsis;">%APPDATA%\Lumen</div>
+                </div>
+                <button type="button" class="btn-secondary" onclick="invoke('open_data_folder')">Open Folder</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+
+      <!-- TAB 5: PERFORMANCE -->
+      <main id="tab-performance" class="main-pane" hidden>
+        <div class="main-scroll">
+          <div class="narrow-container" style="max-width:860px;">
+            <div class="header-row">
+              <div>
+                <h1>Performance</h1>
+                <p class="subtitle">Real-time renderer resource usage and playback state.</p>
+              </div>
+            </div>
+
+            <section id="perf-banner" class="perf-banner">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <span id="perf-banner-dot" class="dot"></span>
+                <div>
+                  <div id="perf-banner-title" style="font-size:13.5px;font-weight:600;">Renderer is idle</div>
+                  <div id="perf-banner-sub" style="font-size:12px;opacity:0.85;">Select and apply a wallpaper from Library to begin playback.</div>
+                </div>
+              </div>
+              <button type="button" id="perf-toggle-btn" class="btn-secondary" disabled>Pause</button>
+            </section>
+
+            <section class="metrics-grid">
+              <article class="metric-card">
+                <div class="metric-head"><span>CPU Use</span><span class="mono">Renderer</span></div>
+                <div class="metric-val-row">
+                  <span id="perf-cpu" class="metric-val mono">0.00%</span>
+                  <span class="metric-sub mono">Target &lt; 2%</span>
+                </div>
+                <svg viewBox="0 0 120 26" style="width:100%;height:26px;color:var(--accent);" fill="none">
+                  <polyline id="perf-cpu-line" points="0,24 120,24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </article>
+
+              <article class="metric-card">
+                <div class="metric-head"><span>GPU Memory</span><span class="mono">D3D11</span></div>
+                <div class="metric-val-row">
+                  <span id="perf-gpu" class="metric-val mono">0.0 MB</span>
+                  <span id="perf-gpu-adapter" class="metric-sub" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:120px;">Intel UHD</span>
+                </div>
+                <div id="perf-gpu-detail" class="metric-sub mono">Local 0.0 MB · Shared 0.0 MB</div>
+              </article>
+
+              <article class="metric-card">
+                <div class="metric-head"><span>RAM (Private)</span><span class="mono">Target &lt; 150 MB</span></div>
+                <div class="metric-val-row">
+                  <span id="perf-ram" class="metric-val mono">0.0 MB</span>
+                  <span id="perf-ws" class="metric-sub mono">WS 0.0 MB</span>
+                </div>
+                <div id="perf-mode" class="metric-sub mono">Idle</div>
+              </article>
+            </section>
+
+            <section class="settings-group">
+              <div class="group-label">Active Monitors</div>
+              <div id="perf-monitors" class="mon-table">
+                <div class="mon-row">
+                  <div>
+                    <div style="font-size:13px;font-weight:600;">Display 1 (Primary)</div>
+                    <div class="subtitle mono">1920×1080</div>
+                  </div>
+                  <span class="mono" style="font-size:12px;color:var(--text-secondary);">Idle</span>
+                </div>
+              </div>
             </section>
           </div>
         </div>
@@ -576,35 +848,36 @@
 
   <script>
     const { invoke, convertFileSrc } = window.__TAURI__.core;
-    const { getCurrentWindow, currentMonitor } = window.__TAURI__.window;
+    const { getCurrentWindow, currentMonitor, availableMonitors } = window.__TAURI__.window;
 
     let libraryItems = [];
     let activePath = null;
     let rendererStatus = null;
-    let prefs = { fit_mode: 'Fill', playback_speed: 1.0, max_fps: 30 };
+    let prefs = { fit_mode: 'Fill', playback_speed: 1.0, max_fps: 30, pause_on_battery: false, pause_on_occlusion: true, start_with_windows: false };
     let activeFilter = 'all';
     let previewItem = null;
     let importQueue = [];
+    let cpuHistory = [];
+    let currentTab = 'library';
 
     function showError(msg) {
       document.getElementById('error-text').textContent = msg;
       document.getElementById('error-banner').hidden = false;
     }
-    function hideError() {
-      document.getElementById('error-banner').hidden = true;
-    }
+    function hideError() { document.getElementById('error-banner').hidden = true; }
     function formatBytes(bytes) {
-      return bytes ? (bytes / (1024 * 1024)).toFixed(1) + ' MB' : '0 MB';
+      if (!bytes) return '0 MB';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
     }
     function formatTime(secs) {
       if (!isFinite(secs) || secs < 0) return '00:00';
-      const m = Math.floor(secs / 60);
-      const s = Math.floor(secs % 60);
-      return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      return String(Math.floor(secs / 60)).padStart(2, '0') + ':' + String(Math.floor(secs % 60)).padStart(2, '0');
     }
 
     function switchTab(tab) {
-      ['library', 'preview', 'import'].forEach(t => {
+      currentTab = tab;
+      ['library', 'preview', 'import', 'settings', 'performance'].forEach(t => {
         document.getElementById('tab-' + t).hidden = (t !== tab);
         document.getElementById('nav-' + t).classList.toggle('active', t === tab);
       });
@@ -614,14 +887,19 @@
         }
         renderPreview();
       } else {
-        const vid = document.getElementById('prev-video');
-        vid.pause();
+        document.getElementById('prev-video').pause();
       }
+      if (tab === 'settings') renderSettings();
+      if (tab === 'performance') renderPerformance();
     }
 
-    function openPreviewFor(item) {
-      previewItem = item;
-      switchTab('preview');
+    function openPreviewFor(item) { previewItem = item; switchTab('preview'); }
+
+    function setFilter(filter, btn) {
+      activeFilter = filter;
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+      btn.classList.add('selected');
+      renderGrid();
     }
 
     function updateStatusUI() {
@@ -632,14 +910,12 @@
       const miniState = document.getElementById('mini-state');
       const pauseBtn = document.getElementById('btn-pause-toggle');
 
-      const activeItem = libraryItems.find(
-        i => activePath && i.path.toLowerCase() === activePath.toLowerCase()
-      );
+      const activeItem = libraryItems.find(i => activePath && i.path.toLowerCase() === activePath.toLowerCase());
 
       if (rendererStatus && rendererStatus.playing) {
-        const name = activeItem ? activeItem.title : 'Active Video';
+        const name = activeItem ? activeItem.title : 'Active Wallpaper';
         miniTitle.textContent = name;
-        miniSub.textContent = `Display 1 · ${rendererStatus.fps_cap} fps cap`;
+        miniSub.textContent = `Display 1 · ${rendererStatus.fps_cap} fps`;
         pauseBtn.disabled = false;
         if (rendererStatus.paused) {
           pill.textContent = `Paused · ${name}`;
@@ -655,7 +931,7 @@
       } else {
         pill.textContent = 'Idle';
         miniTitle.textContent = 'No Wallpaper';
-        miniSub.textContent = 'Display 1 · 30 fps cap';
+        miniSub.textContent = `Display 1 · ${prefs.max_fps || 30} fps`;
         miniDot.className = 'dot';
         miniState.textContent = 'Idle';
         pauseBtn.disabled = true;
@@ -670,11 +946,13 @@
       const query = (document.getElementById('library-search').value || '').toLowerCase().trim();
 
       document.getElementById('library-subtitle').textContent =
-        `${libraryItems.length} wallpaper${libraryItems.length === 1 ? '' : 's'} installed · Hardware-decoded MP4`;
+        `${libraryItems.length} wallpaper${libraryItems.length === 1 ? '' : 's'} installed · Video & HLSL shaders`;
 
       const filtered = libraryItems.filter(item => {
+        if (activeFilter === 'video' && item.kind !== 'video') return false;
+        if (activeFilter === 'shader' && item.kind !== 'shader') return false;
         if (activeFilter === 'fav' && !item.is_favourite) return false;
-        if (query && !item.title.toLowerCase().includes(query)) return false;
+        if (query && !item.title.toLowerCase().includes(query) && !item.kind.toLowerCase().includes(query)) return false;
         return true;
       });
 
@@ -682,55 +960,57 @@
       if (filtered.length === 0) {
         grid.hidden = true;
         empty.hidden = false;
-        clearBtn.hidden = !(query || activeFilter === 'fav');
+        clearBtn.hidden = !(query || activeFilter !== 'all');
         return;
       }
-
       grid.hidden = false;
       empty.hidden = true;
 
       for (const item of filtered) {
-        const isActive = activePath && item.path.toLowerCase() === activePath.toLowerCase()
-          && rendererStatus && rendererStatus.playing;
-
+        const isActive = activePath && item.path.toLowerCase() === activePath.toLowerCase() && rendererStatus && rendererStatus.playing;
+        const isShader = item.kind === 'shader';
         const card = document.createElement('div');
         card.className = 'card' + (isActive ? ' active' : '');
+        const metaText = isShader ? `HLSL Shader · Real-time` : `MP4 · ${item.width}×${item.height} · ${item.fps} fps`;
+
         card.innerHTML = `
-          <div class="card-preview">
+          <div class="card-preview ${isShader ? 'shader-bg' : ''}">
             <div class="card-preview-label">
-              <span style="font-size:20px;color:var(--accent);">▶</span>
-              <span class="mono">${item.width}×${item.height} · ${item.fps} fps</span>
+              <svg class="svg-icon" style="width:22px;height:22px;color:var(--accent);" viewBox="0 0 24 24">
+                ${isShader ? '<polygon points="12,2 22,8.5 22,15.5 12,22 2,15.5 2,8.5"/>' : '<polygon points="7,5 19,12 7,19"/>'}
+              </svg>
+              <span class="mono">${isShader ? 'HLSL' : `${item.width}×${item.height}`}</span>
             </div>
-            ${isActive ? '<span class="badge-display">✓ Display 1</span>' : ''}
-            <button type="button" class="fav-btn ${item.is_favourite ? 'is-fav' : ''}" title="Toggle favourite">${item.is_favourite ? '♥' : '♡'}</button>
+            ${isActive ? '<span class="badge-display">Display 1</span>' : (isShader ? '<span class="badge-kind">HLSL</span>' : '')}
+            <button type="button" class="fav-btn ${item.is_favourite ? 'is-fav' : ''}" title="Toggle favourite">
+              <svg class="svg-icon" style="width:14px;height:14px;${item.is_favourite ? 'fill:currentColor;' : ''}" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+            </button>
           </div>
           <div class="card-body">
             <div class="card-head">
               <div>
                 <div class="card-title"></div>
-                <div class="card-meta">MP4 · ${item.width}×${item.height} · ${item.fps} fps</div>
+                <div class="card-meta">${metaText}</div>
               </div>
               <span class="card-size mono ${isActive ? 'active-text' : ''}">${isActive ? 'Active' : formatBytes(item.size_bytes)}</span>
             </div>
             <div class="card-actions">
               <button type="button" class="btn-apply">${isActive ? 'Applied' : 'Apply Wallpaper'}</button>
               <button type="button" class="btn-icon-sm btn-preview" title="Preview">Preview</button>
-              <button type="button" class="btn-icon-sm danger btn-remove" title="Remove">✕</button>
+              <button type="button" class="btn-icon-sm danger btn-remove" title="Remove">
+                <svg class="svg-icon" style="width:13px;height:13px;" viewBox="0 0 24 24"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+              </button>
             </div>
           </div>
         `;
         card.querySelector('.card-title').textContent = item.title;
         card.querySelector('.card-preview').addEventListener('click', () => openPreviewFor(item));
         card.querySelector('.btn-preview').addEventListener('click', () => openPreviewFor(item));
-
         card.querySelector('.fav-btn').addEventListener('click', async (e) => {
           e.stopPropagation();
-          try {
-            item.is_favourite = await invoke('toggle_favourite', { path: item.path });
-            renderGrid();
-          } catch (err) { showError(String(err)); }
+          item.is_favourite = await invoke('toggle_favourite', { path: item.path });
+          renderGrid();
         });
-
         card.querySelector('.btn-apply').addEventListener('click', async () => {
           hideError();
           try {
@@ -740,51 +1020,67 @@
             renderGrid();
           } catch (err) { showError(String(err)); }
         });
-
         card.querySelector('.btn-remove').addEventListener('click', async () => {
-          hideError();
-          try {
-            await invoke('remove_wallpaper', { path: item.path });
-            if (previewItem && previewItem.path === item.path) previewItem = null;
-            await refreshState();
-          } catch (err) { showError(String(err)); }
+          await invoke('remove_wallpaper', { path: item.path });
+          if (previewItem && previewItem.path === item.path) previewItem = null;
+          await refreshState();
         });
-
         grid.appendChild(card);
       }
     }
 
     function renderPreview() {
       const vid = document.getElementById('prev-video');
+      const shaderStage = document.getElementById('prev-shader-stage');
+      const transport = document.getElementById('prev-transport');
+      const fitSec = document.getElementById('prev-fit-section');
+      const speedSec = document.getElementById('prev-speed-section');
       const titleEl = document.getElementById('prev-title');
       const metaEl = document.getElementById('prev-meta');
       const favBtn = document.getElementById('prev-fav-btn');
-      const liveLbl = document.getElementById('prev-live-label');
       const applyBtn = document.getElementById('prev-apply-btn');
 
       if (!previewItem) {
         titleEl.textContent = 'No Wallpaper Selected';
         metaEl.textContent = 'Import or select a wallpaper from Library';
-        vid.removeAttribute('src');
+        vid.hidden = true;
+        shaderStage.hidden = true;
         applyBtn.disabled = true;
         return;
       }
 
       applyBtn.disabled = false;
       titleEl.textContent = previewItem.title;
-      metaEl.textContent = `${previewItem.width}×${previewItem.height} · MP4 · ${previewItem.fps} fps · ${formatBytes(previewItem.size_bytes)}`;
-      favBtn.textContent = previewItem.is_favourite ? '♥' : '♡';
-      favBtn.style.color = previewItem.is_favourite ? 'var(--accent)' : 'var(--on-surface-variant)';
-      liveLbl.textContent = `PREVIEW · ${previewItem.fps} FPS`;
+      const isShader = previewItem.kind === 'shader';
+      metaEl.textContent = isShader
+        ? `HLSL Pixel Shader · Real-time · ${formatBytes(previewItem.size_bytes)}`
+        : `${previewItem.width}×${previewItem.height} · MP4 · ${previewItem.fps} fps · ${formatBytes(previewItem.size_bytes)}`;
 
-      const srcUrl = convertFileSrc(previewItem.path);
-      if (vid.src !== srcUrl) {
-        vid.src = srcUrl;
+      favBtn.style.color = previewItem.is_favourite ? 'var(--accent)' : 'var(--text-secondary)';
+      document.getElementById('prev-live-label').textContent = isShader
+        ? `HLSL SHADER · ${prefs.max_fps || 30} FPS`
+        : `PREVIEW · ${previewItem.fps} FPS`;
+
+      if (isShader) {
+        vid.pause();
+        vid.hidden = true;
+        transport.hidden = true;
+        fitSec.hidden = true;
+        speedSec.hidden = true;
+        shaderStage.hidden = false;
+        document.getElementById('prev-shader-name').textContent = previewItem.path;
+      } else {
+        shaderStage.hidden = true;
+        vid.hidden = false;
+        transport.hidden = false;
+        fitSec.hidden = false;
+        speedSec.hidden = false;
+        const srcUrl = convertFileSrc(previewItem.path);
+        if (vid.src !== srcUrl) vid.src = srcUrl;
+        vid.playbackRate = Number(prefs.playback_speed || 1.0);
+        applyFitStyle();
+        vid.play().catch(() => {});
       }
-      vid.playbackRate = Number(prefs.playback_speed || 1.0);
-      applyFitStyle();
-      vid.play().catch(() => {});
-      document.getElementById('prev-play-btn').textContent = '❚❚';
     }
 
     function applyFitStyle() {
@@ -792,9 +1088,7 @@
       const fit = prefs.fit_mode || 'Fill';
       const map = { Fill: 'cover', Fit: 'contain', Stretch: 'fill', Center: 'none' };
       vid.style.objectFit = map[fit] || 'cover';
-      document.querySelectorAll('.fit-btn').forEach(b => {
-        b.classList.toggle('selected', b.dataset.fit === fit);
-      });
+      document.querySelectorAll('.fit-btn').forEach(b => b.classList.toggle('selected', b.dataset.fit === fit));
       document.getElementById('prev-speed-val').textContent = Number(prefs.playback_speed || 1.0).toFixed(2) + 'x';
       document.getElementById('prev-speed-slider').value = prefs.playback_speed || 1.0;
       document.getElementById('prev-fit-badge').textContent = `${fit} · ${Number(prefs.playback_speed || 1.0).toFixed(2)}x`;
@@ -803,18 +1097,125 @@
     async function setFitMode(mode) {
       prefs.fit_mode = mode;
       applyFitStyle();
-      try {
-        await invoke('set_preview_options', { fitMode: prefs.fit_mode, speed: Number(prefs.playback_speed) });
-      } catch (_) {}
+      try { await invoke('set_preview_options', { fitMode: prefs.fit_mode, speed: Number(prefs.playback_speed) }); } catch (_) {}
     }
 
     async function setPreviewSpeed(val) {
       prefs.playback_speed = Number(val);
       document.getElementById('prev-video').playbackRate = prefs.playback_speed;
       applyFitStyle();
+      try { await invoke('set_preview_options', { fitMode: prefs.fit_mode, speed: prefs.playback_speed }); } catch (_) {}
+    }
+
+    function renderSettings() {
+      document.getElementById('set-startup').setAttribute('aria-checked', String(!!prefs.start_with_windows));
+      document.getElementById('set-occlusion').setAttribute('aria-checked', String(prefs.pause_on_occlusion !== false));
+      document.getElementById('set-battery').setAttribute('aria-checked', String(!!prefs.pause_on_battery));
+      document.querySelectorAll('.seg-btn').forEach(b => {
+        b.classList.toggle('selected', Number(b.dataset.fps) === Number(prefs.max_fps || 30));
+      });
+    }
+
+    async function pushSettings() {
       try {
-        await invoke('set_preview_options', { fitMode: prefs.fit_mode, speed: prefs.playback_speed });
-      } catch (_) {}
+        prefs = await invoke('update_settings', {
+          maxFps: Number(prefs.max_fps || 30),
+          pauseOnBattery: !!prefs.pause_on_battery,
+          pauseOnOcclusion: prefs.pause_on_occlusion !== false,
+          startWithWindows: !!prefs.start_with_windows,
+        });
+        renderSettings();
+      } catch (err) { showError(String(err)); }
+    }
+
+    async function toggleSettingSwitch(btn) {
+      const next = btn.getAttribute('aria-checked') !== 'true';
+      btn.setAttribute('aria-checked', String(next));
+      if (btn.id === 'set-startup') prefs.start_with_windows = next;
+      if (btn.id === 'set-occlusion') prefs.pause_on_occlusion = next;
+      if (btn.id === 'set-battery') prefs.pause_on_battery = next;
+      await pushSettings();
+    }
+
+    async function selectFpsSetting(fps) {
+      prefs.max_fps = fps;
+      await pushSettings();
+    }
+
+    function renderPerformance() {
+      const banner = document.getElementById('perf-banner');
+      const dot = document.getElementById('perf-banner-dot');
+      const title = document.getElementById('perf-banner-title');
+      const sub = document.getElementById('perf-banner-sub');
+      const btn = document.getElementById('perf-toggle-btn');
+
+      if (!rendererStatus || !rendererStatus.playing) {
+        banner.className = 'perf-banner';
+        dot.className = 'dot';
+        title.textContent = 'Renderer is idle';
+        sub.textContent = 'Apply a wallpaper from Library to start live rendering.';
+        btn.disabled = true;
+        document.getElementById('perf-cpu').textContent = '0.00%';
+        document.getElementById('perf-gpu').textContent = '0.0 MB';
+        document.getElementById('perf-ram').textContent = '0.0 MB';
+        document.getElementById('perf-ws').textContent = 'WS 0.0 MB';
+        document.getElementById('perf-mode').textContent = 'Idle';
+        return;
+      }
+
+      btn.disabled = false;
+      if (rendererStatus.paused) {
+        banner.className = 'perf-banner paused';
+        dot.className = 'dot paused';
+        title.textContent = `Playback is paused — ${rendererStatus.pause_reason}`;
+        sub.textContent = 'Decoding and rendering are suspended (~0% CPU / GPU).';
+        btn.textContent = rendererStatus.manual_paused ? 'Resume' : 'Pause';
+      } else {
+        banner.className = 'perf-banner active';
+        dot.className = 'dot active';
+        title.textContent = `Playback is active — ${rendererStatus.fps_cap} FPS cap`;
+        sub.textContent = rendererStatus.is_shader
+          ? 'Real-time Direct3D 11 HLSL pixel shader active.'
+          : 'Direct3D 11 + Media Foundation hardware decode active.';
+        btn.textContent = 'Pause';
+      }
+
+      const cpu = Number(rendererStatus.cpu_pct || 0);
+      cpuHistory.push(cpu);
+      if (cpuHistory.length > 24) cpuHistory.shift();
+      const maxCpu = Math.max(2.0, ...cpuHistory);
+      const pts = cpuHistory.map((v, idx) => {
+        const x = cpuHistory.length > 1 ? (idx / (cpuHistory.length - 1)) * 120 : 120;
+        const y = 24 - Math.min(22, (v / maxCpu) * 22);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      document.getElementById('perf-cpu-line').setAttribute('points', pts || '0,24 120,24');
+      document.getElementById('perf-cpu').textContent = cpu.toFixed(2) + '%';
+
+      const gpuTot = Number(rendererStatus.gpu_local_mb || 0) + Number(rendererStatus.gpu_shared_mb || 0);
+      document.getElementById('perf-gpu').textContent = gpuTot.toFixed(1) + ' MB';
+      document.getElementById('perf-gpu-adapter').textContent = (rendererStatus.adapter_name || '').split('(')[0].trim();
+      document.getElementById('perf-gpu-detail').textContent =
+        `Local ${Number(rendererStatus.gpu_local_mb || 0).toFixed(1)} MB · Shared ${Number(rendererStatus.gpu_shared_mb || 0).toFixed(1)} MB`;
+
+      document.getElementById('perf-ram').textContent = Number(rendererStatus.private_bytes_mb || 0).toFixed(1) + ' MB';
+      document.getElementById('perf-ws').textContent = `WS ${Number(rendererStatus.working_set_mb || 0).toFixed(1)} MB`;
+      document.getElementById('perf-mode').textContent = rendererStatus.is_shader ? 'HLSL Shader' : 'Hardware NV12';
+
+      const monBox = document.getElementById('perf-monitors');
+      if (rendererStatus.monitors && rendererStatus.monitors.length > 0) {
+        monBox.innerHTML = rendererStatus.monitors.map(m => `
+          <div class="mon-row">
+            <div>
+              <div style="font-size:13px;font-weight:600;">Display ${m.index + 1}${m.is_primary ? ' (Primary)' : ''}</div>
+              <div class="subtitle mono">${m.width}×${m.height} · ${rendererStatus.is_shader ? 'HLSL Shader' : 'DXVA2/D3D11'}</div>
+            </div>
+            <span class="mono" style="font-size:12px;color:${rendererStatus.paused ? 'var(--warning)' : 'var(--success)'};">
+              ${rendererStatus.paused ? '0' : rendererStatus.fps_cap} / ${rendererStatus.fps_cap} fps
+            </span>
+          </div>
+        `).join('');
+      }
     }
 
     function renderImportQueue() {
@@ -827,7 +1228,6 @@
         if (entry.error) {
           el.innerHTML = `
             <div class="queue-left">
-              <span style="font-size:18px;">⚠</span>
               <div style="min-width:0;">
                 <div class="queue-title"></div>
                 <div class="queue-sub"></div>
@@ -844,10 +1244,9 @@
         } else if (entry.item) {
           el.innerHTML = `
             <div class="queue-left">
-              <span style="font-size:18px;color:var(--success);">✓</span>
               <div style="min-width:0;">
                 <div class="queue-title"></div>
-                <div class="queue-sub">Imported · ${entry.item.width}×${entry.item.height} · ${entry.item.fps} fps · Added to Library</div>
+                <div class="queue-sub">Imported · ${entry.item.kind === 'shader' ? 'HLSL Shader' : `${entry.item.width}×${entry.item.height} · ${entry.item.fps} fps`} · Added to Library</div>
               </div>
             </div>
             <button type="button" class="btn-secondary" style="padding:5px 12px;font-size:12px;">Open Preview</button>
@@ -874,76 +1273,58 @@
         prefs = data.prefs || prefs;
         activePath = prefs.active_wallpaper_path || null;
         rendererStatus = data.status || null;
+        if (data.data_dir) document.getElementById('set-data-dir').textContent = data.data_dir;
         updateStatusUI();
         renderGrid();
-      } catch (err) {
-        showError(String(err));
-      }
+        if (currentTab === 'settings') renderSettings();
+        if (currentTab === 'performance') renderPerformance();
+      } catch (err) { showError(String(err)); }
     }
 
-    async function loadMonitorInfo() {
+    async function loadMonitors() {
       try {
-        const mon = await currentMonitor();
-        if (mon && mon.size) {
-          document.getElementById('prev-mon-res').textContent = `${mon.size.width}×${mon.size.height}`;
+        const mons = await availableMonitors();
+        if (mons && mons.length > 0) {
+          const grid = document.getElementById('prev-monitor-grid');
+          grid.innerHTML = mons.map((m, idx) => `
+            <div class="monitor-card">
+              <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;">
+                <span>Display ${idx + 1}</span><span>${idx === 0 ? 'Primary' : 'Secondary'}</span>
+              </div>
+              <div class="mono" style="font-size:11.5px;">${m.size.width}×${m.size.height}</div>
+            </div>
+          `).join('');
         }
       } catch (_) {}
     }
 
-    // Window & UI Event Wiring
     document.getElementById('btn-min').addEventListener('click', () => getCurrentWindow().minimize());
     document.getElementById('btn-max').addEventListener('click', () => getCurrentWindow().toggleMaximize());
     document.getElementById('btn-close').addEventListener('click', () => getCurrentWindow().close());
-
     document.getElementById('btn-restore-default').addEventListener('click', async () => {
-      hideError();
-      try {
-        await invoke('restore_default_wallpaper');
-        await refreshState();
-      } catch (err) { showError(String(err)); }
+      await invoke('restore_default_wallpaper');
+      await refreshState();
     });
 
-    document.getElementById('btn-pause-toggle').addEventListener('click', async () => {
-      hideError();
-      try {
-        rendererStatus = (rendererStatus && rendererStatus.manual_paused)
-          ? await invoke('resume_wallpaper')
-          : await invoke('pause_wallpaper');
-        updateStatusUI();
-      } catch (err) { showError(String(err)); }
-    });
+    async function togglePauseFromUI() {
+      rendererStatus = (rendererStatus && rendererStatus.manual_paused)
+        ? await invoke('resume_wallpaper')
+        : await invoke('pause_wallpaper');
+      updateStatusUI();
+      if (currentTab === 'performance') renderPerformance();
+    }
+    document.getElementById('btn-pause-toggle').addEventListener('click', togglePauseFromUI);
+    document.getElementById('perf-toggle-btn').addEventListener('click', togglePauseFromUI);
 
     document.getElementById('library-search').addEventListener('input', renderGrid);
-    document.getElementById('chip-all').addEventListener('click', () => {
-      activeFilter = 'all';
-      document.getElementById('chip-all').classList.add('selected');
-      document.getElementById('chip-fav').classList.remove('selected');
-      renderGrid();
-    });
-    document.getElementById('chip-fav').addEventListener('click', () => {
-      activeFilter = 'fav';
-      document.getElementById('chip-fav').classList.add('selected');
-      document.getElementById('chip-all').classList.remove('selected');
-      renderGrid();
-    });
     document.getElementById('btn-clear-filters').addEventListener('click', () => {
       document.getElementById('library-search').value = '';
-      activeFilter = 'all';
-      document.getElementById('chip-all').classList.add('selected');
-      document.getElementById('chip-fav').classList.remove('selected');
-      renderGrid();
+      setFilter('all', document.querySelector('.chip[data-filter="all"]'));
     });
 
-    // Preview controls
     const prevVid = document.getElementById('prev-video');
     document.getElementById('prev-play-btn').addEventListener('click', () => {
-      if (prevVid.paused) {
-        prevVid.play();
-        document.getElementById('prev-play-btn').textContent = '❚❚';
-      } else {
-        prevVid.pause();
-        document.getElementById('prev-play-btn').textContent = '▶';
-      }
+      if (prevVid.paused) prevVid.play(); else prevVid.pause();
     });
     prevVid.addEventListener('timeupdate', () => {
       const dur = prevVid.duration || 0;
@@ -954,8 +1335,7 @@
     document.getElementById('prev-track').addEventListener('click', (e) => {
       if (!prevVid.duration) return;
       const rect = e.currentTarget.getBoundingClientRect();
-      const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-      prevVid.currentTime = ratio * prevVid.duration;
+      prevVid.currentTime = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)) * prevVid.duration;
     });
     document.getElementById('prev-fav-btn').addEventListener('click', async () => {
       if (!previewItem) return;
@@ -984,28 +1364,21 @@
       prefs.playback_speed = 1.0;
       prevVid.playbackRate = 1.0;
       applyFitStyle();
-      try {
-        await invoke('set_preview_options', { fitMode: 'Fill', speed: 1.0 });
-      } catch (_) {}
+      try { await invoke('set_preview_options', { fitMode: 'Fill', speed: 1.0 }); } catch (_) {}
     });
 
-    // Import controls & Tauri drag-drop
     document.getElementById('btn-browse-import').addEventListener('click', async (e) => {
       e.stopPropagation();
-      const paths = await invoke('pick_mp4_files');
-      await handleImportPaths(paths);
+      await handleImportPaths(await invoke('pick_mp4_files'));
     });
     document.getElementById('import-dropzone').addEventListener('click', async () => {
-      const paths = await invoke('pick_mp4_files');
-      await handleImportPaths(paths);
+      await handleImportPaths(await invoke('pick_mp4_files'));
     });
     getCurrentWindow().onDragDropEvent(async (event) => {
       const dz = document.getElementById('import-dropzone');
-      if (event.payload.type === 'over') {
-        dz.classList.add('dragover');
-      } else if (event.payload.type === 'leave') {
-        dz.classList.remove('dragover');
-      } else if (event.payload.type === 'drop') {
+      if (event.payload.type === 'over') dz.classList.add('dragover');
+      else if (event.payload.type === 'leave') dz.classList.remove('dragover');
+      else if (event.payload.type === 'drop') {
         dz.classList.remove('dragover');
         switchTab('import');
         await handleImportPaths(event.payload.paths);
@@ -1021,15 +1394,16 @@
     });
 
     refreshState();
-    loadMonitorInfo();
+    loadMonitors();
     setInterval(async () => {
       try {
         const data = await invoke('get_library_state');
         rendererStatus = data.status || null;
         activePath = (data.prefs && data.prefs.active_wallpaper_path) || null;
         updateStatusUI();
+        if (currentTab === 'performance') renderPerformance();
       } catch (_) {}
-    }, 2000);
+    }, 1000);
   </script>
 </body>
 </html>

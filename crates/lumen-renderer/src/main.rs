@@ -31,10 +31,13 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 use desktop::{
-    attach_to_desktop, find_desktop_host, get_current_wallpaper_path, restore_normal_wallpaper,
+    attach_to_desktop, attach_to_desktop_rect, enumerate_monitors, find_desktop_host,
+    get_current_wallpaper_path, restore_normal_wallpaper, MonitorInfo,
 };
 use pause::{PauseMonitor, PauseReasons};
-use pipe::{start_pipe_server, PipeRequest, PipeResponse, RendererStatus, WM_PIPE_CMD};
+use pipe::{
+    start_pipe_server, MonitorStatus, PipeRequest, PipeResponse, RendererStatus, WM_PIPE_CMD,
+};
 use renderer::{D3D11Renderer, FitMode};
 use video::VideoDecoder;
 
@@ -157,42 +160,121 @@ fn run() -> Result<()> {
     };
     println!("[Lumen] GPU Adapter: {}", gfx.adapter_name);
 
-    let mut video_decoder = if let Some(video_path) = &cli.video_path {
-        match VideoDecoder::open(video_path, gfx.device()) {
-            Ok(dec) => {
-                println!(
-                    "[Lumen] Video opened: {} ({}x{} @ {:.2} fps, muted)",
-                    video_path.display(),
-                    dec.width,
-                    dec.height,
-                    dec.fps
-                );
-                println!(
-                    "[Lumen] Hardware decoding active: {} | Decoder MFT: {}",
-                    dec.hardware_active, dec.decoder_name
-                );
-                Some(dec)
-            }
-            Err(msg) => {
-                eprintln!("[Lumen] ERROR: {msg}");
-                unsafe {
-                    let _ = DestroyWindow(hwnd);
+    let mut monitors: Vec<MonitorInfo> = enumerate_monitors();
+    if monitors.is_empty() {
+        monitors.push(MonitorInfo {
+            index: 0,
+            name: "Display 1".into(),
+            is_primary: true,
+            screen_rect: RECT {
+                left: 0,
+                top: 0,
+                right: host.width,
+                bottom: host.height,
+            },
+            rel_x: 0,
+            rel_y: 0,
+            width: host.width,
+            height: host.height,
+        });
+    }
+    let primary_mon = monitors[0].clone();
+    println!(
+        "[Lumen] Monitors detected ({}): {}",
+        monitors.len(),
+        monitors
+            .iter()
+            .map(|m| format!(
+                "#{} {} ({}x{} primary={})",
+                m.index + 1,
+                m.name,
+                m.width,
+                m.height,
+                m.is_primary
+            ))
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+
+    let mut is_shader_mode = false;
+    let mut video_decoder = if let Some(wp_path) = &cli.video_path {
+        let is_hlsl = wp_path
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(|e| e.eq_ignore_ascii_case("hlsl"))
+            .unwrap_or(false);
+        if is_hlsl {
+            match std::fs::read_to_string(wp_path)
+                .map_err(|e| e.to_string())
+                .and_then(|src| gfx.load_custom_shader(&src))
+            {
+                Ok(()) => {
+                    is_shader_mode = true;
+                    println!("[Lumen] HLSL shader loaded: {}", wp_path.display());
+                    None
                 }
-                restore_normal_wallpaper(&saved_wallpaper, host.progman);
-                CLEANUP_DONE.store(true, Ordering::Release);
-                std::process::exit(1);
+                Err(msg) => {
+                    eprintln!("[Lumen] ERROR: {msg}");
+                    unsafe {
+                        let _ = DestroyWindow(hwnd);
+                    }
+                    restore_normal_wallpaper(&saved_wallpaper, host.progman);
+                    CLEANUP_DONE.store(true, Ordering::Release);
+                    std::process::exit(1);
+                }
+            }
+        } else {
+            match VideoDecoder::open(wp_path, gfx.device()) {
+                Ok(dec) => {
+                    println!(
+                        "[Lumen] Video opened: {} ({}x{} @ {:.2} fps, muted)",
+                        wp_path.display(),
+                        dec.width,
+                        dec.height,
+                        dec.fps
+                    );
+                    println!(
+                        "[Lumen] Hardware decoding active: {} | Decoder MFT: {}",
+                        dec.hardware_active, dec.decoder_name
+                    );
+                    Some(dec)
+                }
+                Err(msg) => {
+                    eprintln!("[Lumen] ERROR: {msg}");
+                    unsafe {
+                        let _ = DestroyWindow(hwnd);
+                    }
+                    restore_normal_wallpaper(&saved_wallpaper, host.progman);
+                    CLEANUP_DONE.store(true, Ordering::Release);
+                    std::process::exit(1);
+                }
             }
         }
     } else {
-        println!("[Lumen] No video path provided; running Phase 1 ambient shader mode.");
+        println!("[Lumen] No wallpaper path provided; running Phase 1 ambient shader mode.");
         None
     };
 
-    attach_to_desktop(hwnd, &host)?;
-    println!("[Lumen] Attached native window 0x{:X} behind desktop icons.", hwnd.0 as usize);
+    attach_to_desktop_rect(
+        hwnd,
+        &host,
+        primary_mon.rel_x,
+        primary_mon.rel_y,
+        primary_mon.width,
+        primary_mon.height,
+    )?;
+    let _ = gfx.resize(primary_mon.width as u32, primary_mon.height as u32);
+    println!(
+        "[Lumen] Attached native window 0x{:X} behind desktop icons at ({}, {}, {}x{}).",
+        hwnd.0 as usize,
+        primary_mon.rel_x,
+        primary_mon.rel_y,
+        primary_mon.width,
+        primary_mon.height
+    );
     println!(
         "[Lumen] Direct3D 11 swap chain initialized at physical resolution {}x{} (FPS cap={}, pause_on_battery={}). Press Ctrl+C or close window to exit.",
-        host.width, host.height, cli.max_fps, cli.pause_on_battery
+        primary_mon.width, primary_mon.height, cli.max_fps, cli.pause_on_battery
     );
 
     // Initialize Phase 3 pause monitor (fullscreen/maximized occlusion, lock screen, display off, battery).
@@ -200,12 +282,7 @@ fn run() -> Result<()> {
         *cell.borrow_mut() = Some(PauseMonitor::new(hwnd, cli.pause_on_battery));
     });
 
-    let monitor_rect = RECT {
-        left: 0,
-        top: 0,
-        right: host.width,
-        bottom: host.height,
-    };
+    let monitor_rect = primary_mon.screen_rect;
 
     let logical_cpus = std::thread::available_parallelism()
         .map(|n| n.get())
@@ -232,9 +309,13 @@ fn run() -> Result<()> {
     let mut current_video_path: Option<PathBuf> = cli.video_path.clone();
     let mut current_fps_cap: u32 = cli.max_fps;
     let mut current_pause_on_battery: bool = cli.pause_on_battery;
+    let mut current_pause_on_occlusion: bool = !cli.no_occlusion_pause;
     let mut current_fit_mode: FitMode = FitMode::Fill;
     let mut current_speed: f32 = 1.0;
     let mut manual_paused: bool = false;
+    let mut latest_cpu_pct: f64 = 0.0;
+    let mut last_quick_cpu_time = Instant::now();
+    let mut last_quick_cpu_100ns = start_cpu_100ns;
 
     let mut min_present_interval = Duration::from_secs_f64(1.0 / current_fps_cap.max(1) as f64);
     let mut last_present_time: Option<Instant> = None;
@@ -242,7 +323,7 @@ fn run() -> Result<()> {
     let mut presented_frames: u64 = 0;
     let mut dropped_frames: u64 = 0;
     let mut loop_count: u64 = 0;
-    let frame_budget = min_present_interval;
+    let _frame_budget = min_present_interval;
 
     let mut last_occlusion_check = Instant::now() - Duration::from_secs(1);
     let mut was_paused = false;
@@ -289,11 +370,38 @@ fn run() -> Result<()> {
                                 current_fit_mode,
                                 current_speed
                             );
+                            gfx.clear_custom_shader();
+                            is_shader_mode = false;
                             video_decoder = Some(dec);
                             current_video_path = Some(p);
                             first_pts_100ns = None;
                             last_frame_target = None;
                             prev_pts_100ns = None;
+                            manual_paused = false;
+                            PipeResponse {
+                                ok: true,
+                                error: None,
+                                status: None,
+                            }
+                        }
+                        Err(err) => PipeResponse {
+                            ok: false,
+                            error: Some(err),
+                            status: None,
+                        },
+                    }
+                }
+                PipeRequest::LoadShader { path } => {
+                    let p = PathBuf::from(&path);
+                    match std::fs::read_to_string(&p)
+                        .map_err(|e| format!("Failed to read shader {}: {e}", p.display()))
+                        .and_then(|src| gfx.load_custom_shader(&src))
+                    {
+                        Ok(()) => {
+                            println!("[Lumen] Pipe LoadShader: {}", p.display());
+                            video_decoder = None;
+                            is_shader_mode = true;
+                            current_video_path = Some(p);
                             manual_paused = false;
                             PipeResponse {
                                 ok: true,
@@ -367,8 +475,25 @@ fn run() -> Result<()> {
                         status: None,
                     }
                 }
+                PipeRequest::SetPauseOnOcclusion { enabled } => {
+                    current_pause_on_occlusion = enabled;
+                    if !enabled {
+                        PAUSE_MON.with(|cell| {
+                            if let Some(mon) = cell.borrow_mut().as_mut() {
+                                mon.reasons.covering_window = None;
+                            }
+                        });
+                    }
+                    println!("[Lumen] Pipe SetPauseOnOcclusion: {enabled}");
+                    PipeResponse {
+                        ok: true,
+                        error: None,
+                        status: None,
+                    }
+                }
                 PipeRequest::Status => {
                     let (ws_mb, priv_mb) = memory_metrics_mb().unwrap_or((0.0, 0.0));
+                    let (gpu_l, gpu_s) = gfx.query_gpu_memory_mb().unwrap_or((0.0, 0.0));
                     let reasons = PAUSE_MON.with(|cell| {
                         cell.borrow()
                             .as_ref()
@@ -380,11 +505,22 @@ fn run() -> Result<()> {
                     } else {
                         reasons.describe()
                     };
+                    let mon_status = monitors
+                        .iter()
+                        .map(|m| MonitorStatus {
+                            index: m.index,
+                            name: m.name.clone(),
+                            is_primary: m.is_primary,
+                            width: m.width,
+                            height: m.height,
+                        })
+                        .collect();
                     PipeResponse {
                         ok: true,
                         error: None,
                         status: Some(RendererStatus {
-                            playing: video_decoder.is_some(),
+                            playing: video_decoder.is_some() || is_shader_mode,
+                            is_shader: is_shader_mode,
                             paused: manual_paused || reasons.any(),
                             manual_paused,
                             pause_reason: reason_str,
@@ -393,8 +529,14 @@ fn run() -> Result<()> {
                                 .map(|p| p.to_string_lossy().to_string()),
                             fps_cap: current_fps_cap,
                             pause_on_battery: current_pause_on_battery,
+                            pause_on_occlusion: current_pause_on_occlusion,
+                            cpu_pct: latest_cpu_pct,
                             working_set_mb: ws_mb,
                             private_bytes_mb: priv_mb,
+                            gpu_local_mb: gpu_l,
+                            gpu_shared_mb: gpu_s,
+                            adapter_name: gfx.adapter_name.clone(),
+                            monitors: mon_status,
                         }),
                     }
                 }
@@ -415,7 +557,9 @@ fn run() -> Result<()> {
             break;
         }
 
-        if !cli.no_occlusion_pause && last_occlusion_check.elapsed() >= Duration::from_millis(250) {
+        if current_pause_on_occlusion
+            && last_occlusion_check.elapsed() >= Duration::from_millis(250)
+        {
             last_occlusion_check = Instant::now();
             PAUSE_MON.with(|cell| {
                 if let Some(mon) = cell.borrow_mut().as_mut() {
@@ -582,9 +726,21 @@ fn run() -> Result<()> {
                 presented_frames += 1;
             }
             let render_elapsed = frame_start.elapsed();
-            if render_elapsed < frame_budget {
-                std::thread::sleep(frame_budget - render_elapsed);
+            if render_elapsed < min_present_interval {
+                std::thread::sleep(min_present_interval - render_elapsed);
             }
+        }
+
+        if last_quick_cpu_time.elapsed() >= Duration::from_secs(2) {
+            let wall_secs = last_quick_cpu_time.elapsed().as_secs_f64();
+            last_quick_cpu_time = Instant::now();
+            let now_cpu = process_cpu_time_100ns().unwrap_or(last_quick_cpu_100ns);
+            latest_cpu_pct = calc_cpu_pct(
+                now_cpu.saturating_sub(last_quick_cpu_100ns),
+                wall_secs,
+                logical_cpus,
+            );
+            last_quick_cpu_100ns = now_cpu;
         }
 
         if last_interval_log.elapsed() >= Duration::from_secs(10) {
