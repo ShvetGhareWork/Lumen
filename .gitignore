@@ -1,0 +1,28 @@
+# Rust / Cargo build artifacts
+/target/
+**/target/
+**/*.rs.bk
+*.pdb
+
+# Tauri generated schemas & build outputs
+/src-tauri/gen/
+
+# Node / frontend tooling (if used)
+node_modules/
+/dist/
+.npm/
+*.tsbuildinfo
+
+# Logs & temporary files
+*.log
+*.tmp
+*.temp
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo

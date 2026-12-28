@@ -1,5 +1,6 @@
 mod desktop;
 mod pause;
+mod pipe;
 mod renderer;
 mod video;
 
@@ -31,6 +32,7 @@ use desktop::{
     attach_to_desktop, find_desktop_host, get_current_wallpaper_path, restore_normal_wallpaper,
 };
 use pause::{PauseMonitor, PauseReasons};
+use pipe::{start_pipe_server, PipeRequest, PipeResponse, RendererStatus, WM_PIPE_CMD};
 use renderer::D3D11Renderer;
 use video::VideoDecoder;
 
@@ -80,6 +82,9 @@ fn run() -> Result<()> {
     // SAFETY: Static UTF-16 literal "TaskbarCreated".
     let taskbar_msg = unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) };
     TASKBAR_CREATED_MSG.store(taskbar_msg, Ordering::SeqCst);
+
+    let pipe_rx = start_pipe_server(MAIN_THREAD_ID.load(Ordering::Acquire));
+    println!("[Lumen] Named pipe server listening at {}", pipe::PIPE_NAME_STR);
 
     let mut host = find_desktop_host()?;
     println!(
@@ -213,7 +218,12 @@ fn run() -> Result<()> {
     let mut prev_pts_100ns: Option<i64> = None;
     let mut duplicate_loop_frames: u64 = 0;
 
-    let min_present_interval = Duration::from_secs_f64(1.0 / cli.max_fps.max(1) as f64);
+    let mut current_video_path: Option<PathBuf> = cli.video_path.clone();
+    let mut current_fps_cap: u32 = cli.max_fps;
+    let mut current_pause_on_battery: bool = cli.pause_on_battery;
+    let mut manual_paused: bool = false;
+
+    let mut min_present_interval = Duration::from_secs_f64(1.0 / current_fps_cap.max(1) as f64);
     let mut last_present_time: Option<Instant> = None;
 
     let mut presented_frames: u64 = 0;
@@ -239,7 +249,130 @@ fn run() -> Result<()> {
             break;
         }
 
-        if last_occlusion_check.elapsed() >= Duration::from_millis(250) {
+        // Process any incoming Named Pipe commands from lumen-ui.
+        while let Ok(pending) = pipe_rx.try_recv() {
+            let reply = match pending.req {
+                PipeRequest::LoadVideo { path } => {
+                    let p = PathBuf::from(&path);
+                    match VideoDecoder::open(&p, gfx.device()) {
+                        Ok(dec) => {
+                            println!(
+                                "[Lumen] Pipe LoadVideo: {} ({}x{} @ {:.2} fps, hw={})",
+                                p.display(),
+                                dec.width,
+                                dec.height,
+                                dec.fps,
+                                dec.hardware_active
+                            );
+                            video_decoder = Some(dec);
+                            current_video_path = Some(p);
+                            first_pts_100ns = None;
+                            last_frame_target = None;
+                            prev_pts_100ns = None;
+                            manual_paused = false;
+                            PipeResponse {
+                                ok: true,
+                                error: None,
+                                status: None,
+                            }
+                        }
+                        Err(err) => PipeResponse {
+                            ok: false,
+                            error: Some(err),
+                            status: None,
+                        },
+                    }
+                }
+                PipeRequest::Pause => {
+                    manual_paused = true;
+                    println!("[Lumen] Pipe Pause requested.");
+                    PipeResponse {
+                        ok: true,
+                        error: None,
+                        status: None,
+                    }
+                }
+                PipeRequest::Resume => {
+                    manual_paused = false;
+                    println!("[Lumen] Pipe Resume requested.");
+                    PipeResponse {
+                        ok: true,
+                        error: None,
+                        status: None,
+                    }
+                }
+                PipeRequest::SetFps { fps } => {
+                    current_fps_cap = fps.max(1);
+                    min_present_interval =
+                        Duration::from_secs_f64(1.0 / current_fps_cap as f64);
+                    println!("[Lumen] Pipe SetFps: {current_fps_cap}");
+                    PipeResponse {
+                        ok: true,
+                        error: None,
+                        status: None,
+                    }
+                }
+                PipeRequest::SetPauseOnBattery { enabled } => {
+                    current_pause_on_battery = enabled;
+                    PAUSE_MON.with(|cell| {
+                        *cell.borrow_mut() = Some(PauseMonitor::new(hwnd, enabled));
+                    });
+                    println!("[Lumen] Pipe SetPauseOnBattery: {enabled}");
+                    PipeResponse {
+                        ok: true,
+                        error: None,
+                        status: None,
+                    }
+                }
+                PipeRequest::Status => {
+                    let (ws_mb, priv_mb) = memory_metrics_mb().unwrap_or((0.0, 0.0));
+                    let reasons = PAUSE_MON.with(|cell| {
+                        cell.borrow()
+                            .as_ref()
+                            .map(|m| m.reasons.clone())
+                            .unwrap_or_default()
+                    });
+                    let reason_str = if manual_paused {
+                        "manual pause".to_string()
+                    } else {
+                        reasons.describe()
+                    };
+                    PipeResponse {
+                        ok: true,
+                        error: None,
+                        status: Some(RendererStatus {
+                            playing: video_decoder.is_some(),
+                            paused: manual_paused || reasons.any(),
+                            manual_paused,
+                            pause_reason: reason_str,
+                            video_path: current_video_path
+                                .as_ref()
+                                .map(|p| p.to_string_lossy().to_string()),
+                            fps_cap: current_fps_cap,
+                            pause_on_battery: current_pause_on_battery,
+                            working_set_mb: ws_mb,
+                            private_bytes_mb: priv_mb,
+                        }),
+                    }
+                }
+                PipeRequest::Quit => {
+                    println!("[Lumen] Pipe Quit requested.");
+                    RUNNING.store(false, Ordering::Release);
+                    PipeResponse {
+                        ok: true,
+                        error: None,
+                        status: None,
+                    }
+                }
+            };
+            let _ = pending.reply_tx.send(reply);
+        }
+
+        if !RUNNING.load(Ordering::Acquire) {
+            break;
+        }
+
+        if !cli.no_occlusion_pause && last_occlusion_check.elapsed() >= Duration::from_millis(250) {
             last_occlusion_check = Instant::now();
             PAUSE_MON.with(|cell| {
                 if let Some(mon) = cell.borrow_mut().as_mut() {
@@ -251,18 +384,18 @@ fn run() -> Result<()> {
         let cur_reasons = PAUSE_MON.with(|cell| {
             cell.borrow()
                 .as_ref()
-                .map(|m| m.reasons)
+                .map(|m| m.reasons.clone())
                 .unwrap_or_default()
         });
-        let is_paused = cur_reasons.any();
+        let is_paused = manual_paused || cur_reasons.any();
 
         if is_paused && !was_paused {
             was_paused = true;
-            prev_reasons = cur_reasons;
+            prev_reasons = cur_reasons.clone();
             pause_started = Some(Instant::now());
             println!("[Lumen] PAUSED (reason: {})", cur_reasons.describe());
         } else if is_paused && cur_reasons != prev_reasons {
-            prev_reasons = cur_reasons;
+            prev_reasons = cur_reasons.clone();
             println!("[Lumen] PAUSE REASON UPDATED: {}", cur_reasons.describe());
         } else if !is_paused && was_paused {
             was_paused = false;
@@ -357,10 +490,17 @@ fn run() -> Result<()> {
                         break;
                     }
 
-                    // Enforce default FPS cap (e.g., 30 FPS cap on 60 FPS videos).
-                    let fps_throttled = last_present_time
-                        .map(|t| Instant::now().duration_since(t) + Duration::from_millis(2) < min_present_interval)
-                        .unwrap_or(false);
+                    // Enforce FPS cap only when the video's native frame rate exceeds the cap.
+                    let fps_throttled = if dec.fps > (current_fps_cap as f64 + 0.5) {
+                        last_present_time
+                            .map(|t| {
+                                Instant::now().duration_since(t) + Duration::from_millis(2)
+                                    < min_present_interval
+                            })
+                            .unwrap_or(false)
+                    } else {
+                        false
+                    };
 
                     let now = Instant::now();
                     if now > target_time + late_threshold {
@@ -518,6 +658,7 @@ struct CliArgs {
     duration: Option<Duration>,
     max_fps: u32,
     pause_on_battery: bool,
+    no_occlusion_pause: bool,
 }
 
 fn parse_cli_args() -> CliArgs {
@@ -525,6 +666,7 @@ fn parse_cli_args() -> CliArgs {
     let mut duration = None;
     let mut max_fps = 30u32;
     let mut pause_on_battery = false;
+    let mut no_occlusion_pause = false;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         if arg == "--duration" {
@@ -545,6 +687,8 @@ fn parse_cli_args() -> CliArgs {
             }
         } else if arg == "--pause-on-battery" {
             pause_on_battery = true;
+        } else if arg == "--no-occlusion-pause" {
+            no_occlusion_pause = true;
         } else if !arg.starts_with("--") && video_path.is_none() {
             video_path = Some(PathBuf::from(arg));
         }
@@ -554,6 +698,7 @@ fn parse_cli_args() -> CliArgs {
         duration,
         max_fps,
         pause_on_battery,
+        no_occlusion_pause,
     }
 }
 
@@ -645,6 +790,7 @@ unsafe extern "system" fn wnd_proc(
     }
 
     match msg {
+        WM_PIPE_CMD => LRESULT(0),
         WM_WTSSESSION_CHANGE | WM_POWERBROADCAST => {
             PAUSE_MON.with(|cell| {
                 if let Some(mon) = cell.borrow_mut().as_mut() {

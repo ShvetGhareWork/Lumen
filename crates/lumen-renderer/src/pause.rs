@@ -16,14 +16,15 @@ use windows::Win32::System::RemoteDesktop::{
     WTSRegisterSessionNotification, WTSUnRegisterSessionNotification, NOTIFY_FOR_THIS_SESSION,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GetClassNameW, GetWindowLongW, GetWindowRect, IsIconic, IsWindowVisible,
-    IsZoomed, DEVICE_NOTIFY_WINDOW_HANDLE, GWL_EXSTYLE, PBT_POWERSETTINGCHANGE, WM_POWERBROADCAST,
-    WM_WTSSESSION_CHANGE, WS_EX_TOOLWINDOW, WTS_SESSION_LOCK, WTS_SESSION_UNLOCK,
+    EnumWindows, GetClassNameW, GetWindowLongW, GetWindowRect, GetWindowTextW, IsIconic,
+    IsWindowVisible, IsZoomed, DEVICE_NOTIFY_WINDOW_HANDLE, GWL_EXSTYLE, PBT_POWERSETTINGCHANGE,
+    WM_POWERBROADCAST, WM_WTSSESSION_CHANGE, WS_EX_TOOLWINDOW, WTS_SESSION_LOCK,
+    WTS_SESSION_UNLOCK,
 };
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PauseReasons {
-    pub covering_window: bool,
+    pub covering_window: Option<String>,
     pub session_locked: bool,
     pub display_off: bool,
     pub on_battery: bool,
@@ -31,22 +32,25 @@ pub struct PauseReasons {
 
 impl PauseReasons {
     pub fn any(&self) -> bool {
-        self.covering_window || self.session_locked || self.display_off || self.on_battery
+        self.covering_window.is_some()
+            || self.session_locked
+            || self.display_off
+            || self.on_battery
     }
 
     pub fn describe(&self) -> String {
-        let mut parts = Vec::new();
-        if self.covering_window {
-            parts.push("fullscreen/maximized window");
+        let mut parts: Vec<String> = Vec::new();
+        if let Some(win) = &self.covering_window {
+            parts.push(format!("fullscreen/maximized window: {win}"));
         }
         if self.session_locked {
-            parts.push("lock screen");
+            parts.push("lock screen".to_string());
         }
         if self.display_off {
-            parts.push("display off");
+            parts.push("display off".to_string());
         }
         if self.on_battery {
-            parts.push("on battery");
+            parts.push("on battery".to_string());
         }
         if parts.is_empty() {
             "active".to_string()
@@ -172,13 +176,13 @@ impl Drop for PauseMonitor {
 
 struct OcclusionSearch {
     monitor: RECT,
-    found: bool,
+    found: Option<String>,
 }
 
-fn has_covering_window(monitor: RECT) -> bool {
+fn has_covering_window(monitor: RECT) -> Option<String> {
     let mut search = OcclusionSearch {
         monitor,
-        found: false,
+        found: None,
     };
     // SAFETY: EnumWindows invokes enum_occlusion_proc synchronously on this thread.
     let _ = unsafe {
@@ -219,21 +223,16 @@ unsafe extern "system" fn enum_occlusion_proc(hwnd: HWND, lparam: LPARAM) -> BOO
 
     let mut cls_buf = [0u16; 64];
     let cls_len = GetClassNameW(hwnd, &mut cls_buf);
-    if cls_len > 0 {
-        let cls = String::from_utf16_lossy(&cls_buf[..cls_len as usize]);
-        if matches!(
-            cls.as_str(),
-            "Progman"
-                | "WorkerW"
-                | "Shell_TrayWnd"
-                | "Shell_SecondaryTrayWnd"
-                | "Windows.UI.Core.CoreWindow"
-                | "ApplicationFrameWindow"
-        ) {
-            if cls != "ApplicationFrameWindow" {
-                return BOOL(1);
-            }
-        }
+    let cls = if cls_len > 0 {
+        String::from_utf16_lossy(&cls_buf[..cls_len as usize])
+    } else {
+        String::new()
+    };
+    if matches!(
+        cls.as_str(),
+        "Progman" | "WorkerW" | "Shell_TrayWnd" | "Shell_SecondaryTrayWnd" | "Windows.UI.Core.CoreWindow"
+    ) {
+        return BOOL(1);
     }
 
     let mut rect = RECT::default();
@@ -260,7 +259,14 @@ unsafe extern "system" fn enum_occlusion_proc(hwnd: HWND, lparam: LPARAM) -> BOO
         && rect.bottom >= search.monitor.bottom;
 
     if is_maximized || covers_monitor {
-        search.found = true;
+        let mut title_buf = [0u16; 128];
+        let title_len = GetWindowTextW(hwnd, &mut title_buf);
+        let title = if title_len > 0 {
+            String::from_utf16_lossy(&title_buf[..title_len as usize])
+        } else {
+            "<untitled>".to_string()
+        };
+        search.found = Some(format!("\"{title}\" [class={cls}]"));
         return BOOL(0);
     }
 

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Import — Lumen</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased selection:bg-accent selection:text-on-accent">
+  <div class="min-h-screen flex flex-col bg-dark-surface">
+    <!-- Windows Desktop Titlebar -->
+    <header class="h-9 shrink-0 bg-dark-surface-container-lowest border-b border-dark-outline-variant px-gutter-md flex items-center justify-between select-none">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="w-4 h-4 rounded-sm bg-dark-primary flex items-center justify-center">
+          <span class="material-symbols-outlined text-[12px] text-dark-on-primary" aria-hidden="true">blur_on</span>
+        </span>
+        <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface">Lumen</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant px-gutter-sm py-0.5 rounded-full bg-dark-surface-container border border-dark-outline-variant">Playing · Alpine Dusk</span>
+      </div>
+      <div class="flex items-center gap-gutter-xs">
+        <button type="button" aria-label="Minimize window" class="w-8 h-7 rounded-sm flex items-center justify-center text-dark-on-surface-variant hover:bg-dark-surface-container-high hover:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">remove</span>
+        </button>
+        <button type="button" aria-label="Maximize window" class="w-8 h-7 rounded-sm flex items-center justify-center text-dark-on-surface-variant hover:bg-dark-surface-container-high hover:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">crop_square</span>
+        </button>
+        <button type="button" aria-label="Close window" class="w-8 h-7 rounded-sm flex items-center justify-center text-dark-on-surface-variant hover:bg-error-container hover:text-on-error-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Desktop Workspace -->
+    <div class="flex-1 flex">
+      <!-- Left Sidebar -->
+      <aside class="w-56 shrink-0 bg-dark-surface-container border-r border-dark-outline-variant p-gutter-md flex flex-col justify-between">
+        <nav aria-label="Primary" class="flex flex-col gap-gutter-xs">
+          <a href="../library/Library.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">grid_view</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Library</span>
+          </a>
+          <a href="../preview/Preview.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">play_circle</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Preview</span>
+          </a>
+          <a href="../import/Import.html" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-dark-primary-container text-dark-on-primary-container border border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">upload_file</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Import</span>
+          </a>
+          <a href="../settings/Settings.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Settings</span>
+          </a>
+          <a href="../performance/Performance.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">monitoring</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Performance</span>
+          </a>
+        </nav>
+
+        <!-- Active Wallpaper Mini-Status -->
+        <div class="rounded-md bg-dark-surface-container-low border border-dark-outline-variant p-gutter-sm flex flex-col gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <img src="../../images/wp_alpine_dusk.jpg" alt="Alpine Dusk thumbnail" class="w-12 h-8 rounded-sm object-cover shrink-0">
+            <div class="min-w-0 flex-1">
+              <p data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface truncate">Alpine Dusk</p>
+              <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant truncate tabular-nums">Display 1 · 60 fps</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-gutter-xs pt-gutter-xs border-t border-dark-outline-variant">
+            <span class="inline-flex items-center gap-gutter-xs text-success">
+              <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Active</span>
+            </span>
+            <button type="button" aria-label="Pause playback" class="px-gutter-sm py-0.5 rounded-sm bg-dark-surface-container-high text-dark-on-surface-variant hover:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Pause</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-lg min-w-0">
+        <div class="max-w-3xl w-full mx-auto flex flex-col gap-gutter-lg">
+          <div>
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Import Wallpaper</h1>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Add local video loops or real-time shader packages to your Lumen library.</p>
+          </div>
+
+          <!-- Drag and Drop Area -->
+          <div
+            tabindex="0"
+            role="region"
+            aria-label="Drag and drop wallpaper files"
+            class="rounded-md bg-dark-surface-container border-2 border-dashed border-dark-outline-variant hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent p-gutter-xl flex flex-col items-center justify-center text-center gap-gutter-md transition-colors duration-hover-lift ease-hover-lift cursor-pointer"
+          >
+            <div class="w-14 h-14 rounded-md bg-dark-primary-container border border-accent flex items-center justify-center text-dark-on-primary-container">
+              <span class="material-symbols-outlined text-[28px]" aria-hidden="true">cloud_upload</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Drop video or shader files here</h2>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant">Supports MP4, WebM, MKV, GLSL, and HLSL packages up to 2 GB.</p>
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <!-- COMPONENT: button-primary -->
+              <button
+                data-component-id="button-primary"
+                data-component-type="button"
+                data-component-variant="primary"
+                type="button"
+                class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-dark-primary text-dark-on-primary hover:opacity-90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-dark-surface-container transition-transform transition-opacity duration-state-change ease-state-change"
+              >
+                <span data-design-text-token="label-lg" class="font-label text-label-lg font-medium">Browse Files</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Import Queue: Progress, Error, and Completed States -->
+          <section class="flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Import Queue</h2>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">3 items</span>
+            </div>
+
+            <!-- 1. Progress State -->
+            <div class="rounded-md bg-dark-surface-container border border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-sm min-w-0">
+                  <span class="material-symbols-outlined text-[20px] text-dark-primary shrink-0" aria-hidden="true">movie</span>
+                  <div class="min-w-0">
+                    <p data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">glacial_horizon_4k.mp4</p>
+                    <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">142 MB / 208 MB · Generating preview thumbnail</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-gutter-sm shrink-0">
+                  <span data-design-text-token="mono-md" class="font-mono text-mono-md text-dark-primary tabular-nums">68%</span>
+                  <button type="button" aria-label="Cancel import" class="w-8 h-8 rounded bg-dark-surface-container-high text-dark-on-surface-variant hover:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+                  </button>
+                </div>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-dark-surface-container-highest overflow-hidden">
+                <div class="w-2/3 h-full rounded-full bg-dark-primary"></div>
+              </div>
+            </div>
+
+            <!-- 2. Error State -->
+            <article
+              data-component-id="card-action"
+              data-component-type="card"
+              data-component-variant="action"
+              class="rounded-md bg-error-container border border-error p-gutter-md flex items-center justify-between gap-gutter-md"
+            >
+              <div class="flex items-start gap-gutter-sm min-w-0">
+                <span class="material-symbols-outlined text-[20px] text-error shrink-0 mt-0.5" aria-hidden="true">error</span>
+                <div class="min-w-0 flex flex-col gap-0.5">
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-error-container truncate">nebula_drift.frag</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-error-container">Shader compilation failed at line 42: unexpected token 'vec4'.</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-gutter-sm shrink-0">
+                <button type="button" class="px-gutter-md py-gutter-xs rounded bg-dark-surface-container text-dark-on-surface border border-dark-outline-variant hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+                  <span data-design-text-token="label-md" class="font-label text-label-md">Retry Import</span>
+                </button>
+              </div>
+            </article>
+
+            <!-- 3. Completed State -->
+            <div class="rounded-md bg-dark-surface-container border border-dark-outline-variant p-gutter-md flex items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-sm min-w-0">
+                <span class="material-symbols-outlined text-[20px] text-success shrink-0" aria-hidden="true">check_circle</span>
+                <div class="min-w-0">
+                  <p data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">rain_on_glass_1440p.webm</p>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Imported · Added to Library</p>
+                </div>
+              </div>
+              <a href="../preview/Preview.html" class="px-gutter-md py-gutter-xs rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant hover:bg-dark-surface-container-highest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change shrink-0">
+                <span data-design-text-token="label-md" class="font-label text-label-md">Open Preview</span>
+              </a>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

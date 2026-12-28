@@ -1,1 +1,1 @@
-C:\Lumen\target\release\lumen-renderer.exe: C:\Lumen\crates\lumen-renderer\src\desktop.rs C:\Lumen\crates\lumen-renderer\src\main.rs C:\Lumen\crates\lumen-renderer\src\pause.rs C:\Lumen\crates\lumen-renderer\src\renderer.rs C:\Lumen\crates\lumen-renderer\src\video.rs
+C:\Lumen\target\release\lumen-renderer.exe: C:\Lumen\crates\lumen-renderer\src\desktop.rs C:\Lumen\crates\lumen-renderer\src\main.rs C:\Lumen\crates\lumen-renderer\src\pause.rs C:\Lumen\crates\lumen-renderer\src\pipe.rs C:\Lumen\crates\lumen-renderer\src\renderer.rs C:\Lumen\crates\lumen-renderer\src\video.rs

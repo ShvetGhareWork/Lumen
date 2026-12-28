@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings — Lumen</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased selection:bg-accent selection:text-on-accent">
+  <div class="min-h-screen flex flex-col bg-dark-surface">
+    <!-- Windows Desktop Titlebar -->
+    <header class="h-9 shrink-0 bg-dark-surface-container-lowest border-b border-dark-outline-variant px-gutter-md flex items-center justify-between select-none">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="w-4 h-4 rounded-sm bg-dark-primary flex items-center justify-center">
+          <span class="material-symbols-outlined text-[12px] text-dark-on-primary" aria-hidden="true">blur_on</span>
+        </span>
+        <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface">Lumen</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant px-gutter-sm py-0.5 rounded-full bg-dark-surface-container border border-dark-outline-variant">Playing · Alpine Dusk</span>
+      </div>
+      <div class="flex items-center gap-gutter-xs">
+        <button type="button" aria-label="Minimize window" class="w-8 h-7 rounded-sm flex items-center justify-center text-dark-on-surface-variant hover:bg-dark-surface-container-high hover:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">remove</span>
+        </button>
+        <button type="button" aria-label="Maximize window" class="w-8 h-7 rounded-sm flex items-center justify-center text-dark-on-surface-variant hover:bg-dark-surface-container-high hover:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">crop_square</span>
+        </button>
+        <button type="button" aria-label="Close window" class="w-8 h-7 rounded-sm flex items-center justify-center text-dark-on-surface-variant hover:bg-error-container hover:text-on-error-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Desktop Workspace -->
+    <div class="flex-1 flex">
+      <!-- Left Sidebar -->
+      <aside class="w-56 shrink-0 bg-dark-surface-container border-r border-dark-outline-variant p-gutter-md flex flex-col justify-between">
+        <nav aria-label="Primary" class="flex flex-col gap-gutter-xs">
+          <a href="../library/Library.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">grid_view</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Library</span>
+          </a>
+          <a href="../preview/Preview.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">play_circle</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Preview</span>
+          </a>
+          <a href="../import/Import.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload_file</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Import</span>
+          </a>
+          <a href="../settings/Settings.html" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-dark-primary-container text-dark-on-primary-container border border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">tune</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Settings</span>
+          </a>
+          <a href="../performance/Performance.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">monitoring</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Performance</span>
+          </a>
+        </nav>
+
+        <!-- Active Wallpaper Mini-Status -->
+        <div class="rounded-md bg-dark-surface-container-low border border-dark-outline-variant p-gutter-sm flex flex-col gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <img src="../../images/wp_alpine_dusk.jpg" alt="Alpine Dusk thumbnail" class="w-12 h-8 rounded-sm object-cover shrink-0">
+            <div class="min-w-0 flex-1">
+              <p data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface truncate">Alpine Dusk</p>
+              <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant truncate tabular-nums">Display 1 · 60 fps</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-gutter-xs pt-gutter-xs border-t border-dark-outline-variant">
+            <span class="inline-flex items-center gap-gutter-xs text-success">
+              <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Active</span>
+            </span>
+            <button type="button" aria-label="Pause playback" class="px-gutter-sm py-0.5 rounded-sm bg-dark-surface-container-high text-dark-on-surface-variant hover:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Pause</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-lg min-w-0">
+        <div class="max-w-3xl w-full mx-auto flex flex-col gap-gutter-lg">
+          <div>
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Settings</h1>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Configure Windows startup behavior, frame-rate caps, and automatic power rules.</p>
+          </div>
+
+          <!-- Startup Section -->
+          <section class="flex flex-col gap-gutter-sm">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface-variant">Windows &amp; Startup</h2>
+
+            <!-- COMPONENT: toggle-description -->
+            <div class="flex items-center justify-between gap-gutter-lg p-gutter-md rounded-md bg-dark-surface-container border border-dark-outline-variant hover:bg-dark-surface-container-high transition-colors duration-state-change">
+              <div class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Start with Windows</span>
+                <span data-design-text-token="body-sm" id="desc-startup" class="font-body text-body-sm text-dark-on-surface-variant">Launch Lumen minimized to the system tray when you sign in to Windows.</span>
+              </div>
+              <button type="button" role="switch" aria-checked="true" aria-describedby="desc-startup" onclick="toggleSwitch(this)"
+                      class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-accent bg-dark-primary p-0.5 transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-dark-surface-container">
+                <span class="pointer-events-none inline-block h-5 w-5 translate-x-5 rounded-full bg-dark-on-primary transition-transform duration-state-change ease-state-change"></span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Playback & Power Section -->
+          <section class="flex flex-col gap-gutter-sm">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface-variant">Playback &amp; Power Rules</h2>
+
+            <!-- FPS Limit Card -->
+            <div class="p-gutter-md rounded-md bg-dark-surface-container border border-dark-outline-variant flex items-center justify-between gap-gutter-lg">
+              <div class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">FPS limit</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Cap wallpaper rendering frame rate to reduce GPU load and fan noise.</span>
+              </div>
+              <div class="inline-flex items-center p-1 rounded bg-dark-surface-container-low border border-dark-outline-variant shrink-0" role="group" aria-label="FPS limit">
+                <button type="button" onclick="selectFps(30, this)" class="fps-btn px-gutter-sm py-1 rounded-sm text-dark-on-surface-variant hover:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">30</span>
+                </button>
+                <button type="button" onclick="selectFps(60, this)" class="fps-btn px-gutter-sm py-1 rounded-sm bg-dark-primary-container text-dark-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">60</span>
+                </button>
+                <button type="button" onclick="selectFps(120, this)" class="fps-btn px-gutter-sm py-1 rounded-sm text-dark-on-surface-variant hover:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">120</span>
+                </button>
+                <button type="button" onclick="selectFps(144, this)" class="fps-btn px-gutter-sm py-1 rounded-sm text-dark-on-surface-variant hover:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">144</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Pause on Fullscreen -->
+            <div class="flex items-center justify-between gap-gutter-lg p-gutter-md rounded-md bg-dark-surface-container border border-dark-outline-variant hover:bg-dark-surface-container-high transition-colors duration-state-change">
+              <div class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Pause on fullscreen</span>
+                <span data-design-text-token="body-sm" id="desc-fullscreen" class="font-body text-body-sm text-dark-on-surface-variant">Automatically suspend wallpaper rendering when a game or app enters fullscreen.</span>
+              </div>
+              <button type="button" role="switch" aria-checked="true" aria-describedby="desc-fullscreen" onclick="toggleSwitch(this)"
+                      class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-accent bg-dark-primary p-0.5 transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-dark-surface-container">
+                <span class="pointer-events-none inline-block h-5 w-5 translate-x-5 rounded-full bg-dark-on-primary transition-transform duration-state-change ease-state-change"></span>
+              </button>
+            </div>
+
+            <!-- Pause on Battery -->
+            <div class="flex items-center justify-between gap-gutter-lg p-gutter-md rounded-md bg-dark-surface-container border border-dark-outline-variant hover:bg-dark-surface-container-high transition-colors duration-state-change">
+              <div class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Pause on battery</span>
+                <span data-design-text-token="body-sm" id="desc-battery" class="font-body text-body-sm text-dark-on-surface-variant">Freeze live playback to a static frame when running on laptop battery power.</span>
+              </div>
+              <button type="button" role="switch" aria-checked="true" aria-describedby="desc-battery" onclick="toggleSwitch(this)"
+                      class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-accent bg-dark-primary p-0.5 transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-dark-surface-container">
+                <span class="pointer-events-none inline-block h-5 w-5 translate-x-5 rounded-full bg-dark-on-primary transition-transform duration-state-change ease-state-change"></span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Storage Section -->
+          <section class="flex flex-col gap-gutter-sm">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface-variant">Library Location</h2>
+            <div class="p-gutter-md rounded-md bg-dark-surface-container border border-dark-outline-variant flex items-center justify-between gap-gutter-md">
+              <div class="min-w-0">
+                <p data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Wallpaper folder</p>
+                <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant truncate">C:\Users\Alex\AppData\Local\Lumen\Library</p>
+              </div>
+              <button type="button" class="px-gutter-md py-gutter-sm rounded bg-dark-surface-container-low text-dark-on-surface border border-dark-outline-variant hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change shrink-0">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Change Folder</span>
+              </button>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function toggleSwitch(btn) {
+      var isChecked = btn.getAttribute('aria-checked') === 'true';
+      var next = !isChecked;
+      btn.setAttribute('aria-checked', String(next));
+      var thumb = btn.querySelector('span');
+      if (next) {
+        btn.className = 'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-accent bg-dark-primary p-0.5 transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-dark-surface-container';
+        thumb.className = 'pointer-events-none inline-block h-5 w-5 translate-x-5 rounded-full bg-dark-on-primary transition-transform duration-state-change ease-state-change';
+      } else {
+        btn.className = 'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-dark-outline-variant bg-dark-surface-container-highest p-0.5 transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-dark-surface-container';
+        thumb.className = 'pointer-events-none inline-block h-5 w-5 translate-x-0 rounded-full bg-dark-on-surface-variant transition-transform duration-state-change ease-state-change';
+      }
+    }
+
+    function selectFps(fps, btn) {
+      document.querySelectorAll('.fps-btn').forEach(function (el) {
+        el.className = 'fps-btn px-gutter-sm py-1 rounded-sm text-dark-on-surface-variant hover:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change';
+      });
+      btn.className = 'fps-btn px-gutter-sm py-1 rounded-sm bg-dark-primary-container text-dark-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change';
+    }
+  </script>
+</body>
+</html>

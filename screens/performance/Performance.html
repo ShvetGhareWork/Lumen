@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Performance — Lumen</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased selection:bg-accent selection:text-on-accent">
+  <div class="min-h-screen flex flex-col bg-dark-surface">
+    <!-- Windows Desktop Titlebar -->
+    <header class="h-9 shrink-0 bg-dark-surface-container-lowest border-b border-dark-outline-variant px-gutter-md flex items-center justify-between select-none">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="w-4 h-4 rounded-sm bg-dark-primary flex items-center justify-center">
+          <span class="material-symbols-outlined text-[12px] text-dark-on-primary" aria-hidden="true">blur_on</span>
+        </span>
+        <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface">Lumen</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant px-gutter-sm py-0.5 rounded-full bg-dark-surface-container border border-dark-outline-variant">Paused · Fullscreen App</span>
+      </div>
+      <div class="flex items-center gap-gutter-xs">
+        <button type="button" aria-label="Minimize window" class="w-8 h-7 rounded-sm flex items-center justify-center text-dark-on-surface-variant hover:bg-dark-surface-container-high hover:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">remove</span>
+        </button>
+        <button type="button" aria-label="Maximize window" class="w-8 h-7 rounded-sm flex items-center justify-center text-dark-on-surface-variant hover:bg-dark-surface-container-high hover:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">crop_square</span>
+        </button>
+        <button type="button" aria-label="Close window" class="w-8 h-7 rounded-sm flex items-center justify-center text-dark-on-surface-variant hover:bg-error-container hover:text-on-error-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Desktop Workspace -->
+    <div class="flex-1 flex">
+      <!-- Left Sidebar -->
+      <aside class="w-56 shrink-0 bg-dark-surface-container border-r border-dark-outline-variant p-gutter-md flex flex-col justify-between">
+        <nav aria-label="Primary" class="flex flex-col gap-gutter-xs">
+          <a href="../library/Library.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">grid_view</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Library</span>
+          </a>
+          <a href="../preview/Preview.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">play_circle</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Preview</span>
+          </a>
+          <a href="../import/Import.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload_file</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Import</span>
+          </a>
+          <a href="../settings/Settings.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Settings</span>
+          </a>
+          <a href="../performance/Performance.html" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-dark-primary-container text-dark-on-primary-container border border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">monitoring</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Performance</span>
+          </a>
+        </nav>
+
+        <!-- Active Wallpaper Mini-Status -->
+        <div class="rounded-md bg-dark-surface-container-low border border-dark-outline-variant p-gutter-sm flex flex-col gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <img src="../../images/wp_alpine_dusk.jpg" alt="Alpine Dusk thumbnail" class="w-12 h-8 rounded-sm object-cover shrink-0">
+            <div class="min-w-0 flex-1">
+              <p data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface truncate">Alpine Dusk</p>
+              <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant truncate tabular-nums">Display 1 · 0 / 60 fps</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-gutter-xs pt-gutter-xs border-t border-dark-outline-variant">
+            <span class="inline-flex items-center gap-gutter-xs text-warning">
+              <span class="w-1.5 h-1.5 rounded-full bg-warning"></span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Paused</span>
+            </span>
+            <button type="button" aria-label="Resume playback" class="px-gutter-sm py-0.5 rounded-sm bg-dark-surface-container-high text-dark-on-surface-variant hover:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Resume</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-lg min-w-0">
+        <div class="max-w-4xl w-full mx-auto flex flex-col gap-gutter-lg">
+          <div class="flex items-center justify-between gap-gutter-md">
+            <div>
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Performance</h1>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Real-time system resource usage and playback state.</p>
+            </div>
+            <!-- Playback State Switcher -->
+            <div class="inline-flex items-center p-1 rounded bg-dark-surface-container border border-dark-outline-variant" role="group" aria-label="Playback state simulation">
+              <button type="button" onclick="setPerfState('paused-fs')" id="perf-btn-paused-fs" class="px-gutter-sm py-1 rounded-sm bg-dark-primary-container text-dark-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Fullscreen Pause</span>
+              </button>
+              <button type="button" onclick="setPerfState('playing')" id="perf-btn-playing" class="px-gutter-sm py-1 rounded-sm text-dark-on-surface-variant hover:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Playing</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Playback Status Banner (Paused & Why) -->
+          <section id="banner-paused" class="rounded-md bg-warning-container border border-warning p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex items-start gap-gutter-sm">
+              <span class="material-symbols-outlined text-[22px] text-warning shrink-0 mt-0.5" aria-hidden="true">pause_circle</span>
+              <div class="flex flex-col gap-0.5">
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-warning-container">Playback is paused — Fullscreen application detected</h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-warning-container">Lumen suspended rendering because <span class="font-mono text-mono-sm">Cyberpunk2077.exe</span> is running in exclusive fullscreen on Display 1.</p>
+              </div>
+            </div>
+            <button type="button" onclick="setPerfState('playing')" class="px-gutter-md py-gutter-xs rounded bg-dark-surface-container text-dark-on-surface border border-dark-outline-variant hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change shrink-0">
+              <span data-design-text-token="label-md" class="font-label text-label-md">Resume Anyway</span>
+            </button>
+          </section>
+
+          <section id="banner-playing" hidden class="rounded-md bg-success-container border border-success p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex items-start gap-gutter-sm">
+              <span class="material-symbols-outlined text-[22px] text-success shrink-0 mt-0.5" aria-hidden="true">play_circle</span>
+              <div class="flex flex-col gap-0.5">
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-success-container">Playback is active — 60 FPS hardware decode</h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-success-container">Rendering <span class="font-mono text-mono-sm">Alpine Dusk</span> on Display 1 with DirectX 11 hardware acceleration.</p>
+              </div>
+            </div>
+            <button type="button" onclick="setPerfState('paused-fs')" class="px-gutter-md py-gutter-xs rounded bg-dark-surface-container text-dark-on-surface border border-dark-outline-variant hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change shrink-0">
+              <span data-design-text-token="label-md" class="font-label text-label-md">Pause Playback</span>
+            </button>
+          </section>
+
+          <!-- CPU, GPU, RAM Metric Cards -->
+          <section class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-stretch">
+            <!-- CPU -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated"
+                     class="rounded-md bg-dark-surface-container border border-dark-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-md">
+              <header class="flex items-center justify-between">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">CPU Use</span>
+                <span class="material-symbols-outlined text-[18px] text-dark-primary" aria-hidden="true">developer_board</span>
+              </header>
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span id="cpu-val" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface tabular-nums">0.4%</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant">Ryzen 7 7800X3D</span>
+              </div>
+              <svg viewBox="0 0 120 28" class="w-full h-7 text-dark-primary" fill="none" aria-hidden="true">
+                <polyline points="0,24 20,22 40,23 60,18 80,22 100,25 120,25" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </article>
+
+            <!-- GPU -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated"
+                     class="rounded-md bg-dark-surface-container border border-dark-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-md">
+              <header class="flex items-center justify-between">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">GPU Use</span>
+                <span class="material-symbols-outlined text-[18px] text-dark-primary" aria-hidden="true">memory</span>
+              </header>
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span id="gpu-val" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface tabular-nums">0.0%</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant">RTX 4070</span>
+              </div>
+              <svg viewBox="0 0 120 28" class="w-full h-7 text-dark-primary" fill="none" aria-hidden="true">
+                <polyline points="0,12 20,14 40,11 60,15 80,24 100,26 120,26" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </article>
+
+            <!-- RAM -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated"
+                     class="rounded-md bg-dark-surface-container border border-dark-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-md">
+              <header class="flex items-center justify-between">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">RAM Use</span>
+                <span class="material-symbols-outlined text-[18px] text-dark-primary" aria-hidden="true">storage</span>
+              </header>
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span id="ram-val" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface tabular-nums">148 MB</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant">32 GB Total</span>
+              </div>
+              <svg viewBox="0 0 120 28" class="w-full h-7 text-dark-primary" fill="none" aria-hidden="true">
+                <polyline points="0,18 20,18 40,17 60,19 80,20 100,20 120,20" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </article>
+          </section>
+
+          <!-- Per-Monitor Breakdown -->
+          <section class="flex flex-col gap-gutter-sm">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface-variant">Active Monitors</h2>
+            <div class="rounded-md bg-dark-surface-container border border-dark-outline-variant divide-y divide-dark-outline-variant">
+              <div class="p-gutter-md flex items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-sm">
+                  <img src="../../images/wp_alpine_dusk.jpg" alt="Alpine Dusk" class="w-16 h-9 rounded-sm object-cover shrink-0">
+                  <div>
+                    <p data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Display 1 (Primary) · Alpine Dusk</p>
+                    <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">2560×1440 · Hardware Decode (D3D11)</p>
+                  </div>
+                </div>
+                <span id="mon1-fps" data-design-text-token="mono-md" class="font-mono text-mono-md text-warning tabular-nums">0 / 60 fps</span>
+              </div>
+
+              <div class="p-gutter-md flex items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-sm">
+                  <img src="../../images/wp_orbital_drift.jpg" alt="Orbital Drift" class="w-16 h-9 rounded-sm object-cover shrink-0">
+                  <div>
+                    <p data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Display 2 · Orbital Drift</p>
+                    <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">1920×1080 · GLSL Shader</p>
+                  </div>
+                </div>
+                <span id="mon2-fps" data-design-text-token="mono-md" class="font-mono text-mono-md text-warning tabular-nums">0 / 60 fps</span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function setPerfState(state) {
+      var isPaused = state === 'paused-fs';
+      document.getElementById('banner-paused').hidden = !isPaused;
+      document.getElementById('banner-playing').hidden = isPaused;
+
+      document.getElementById('cpu-val').textContent = isPaused ? '0.4%' : '1.8%';
+      document.getElementById('gpu-val').textContent = isPaused ? '0.0%' : '11.4%';
+      document.getElementById('ram-val').textContent = isPaused ? '148 MB' : '214 MB';
+
+      var mon1 = document.getElementById('mon1-fps');
+      var mon2 = document.getElementById('mon2-fps');
+      mon1.textContent = isPaused ? '0 / 60 fps' : '60 / 60 fps';
+      mon2.textContent = isPaused ? '0 / 60 fps' : '60 / 60 fps';
+      mon1.className = isPaused ? 'font-mono text-mono-md text-warning tabular-nums' : 'font-mono text-mono-md text-success tabular-nums';
+      mon2.className = isPaused ? 'font-mono text-mono-md text-warning tabular-nums' : 'font-mono text-mono-md text-success tabular-nums';
+
+      document.getElementById('perf-btn-paused-fs').className = isPaused
+        ? 'px-gutter-sm py-1 rounded-sm bg-dark-primary-container text-dark-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change'
+        : 'px-gutter-sm py-1 rounded-sm text-dark-on-surface-variant hover:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change';
+
+      document.getElementById('perf-btn-playing').className = !isPaused
+        ? 'px-gutter-sm py-1 rounded-sm bg-dark-primary-container text-dark-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change'
+        : 'px-gutter-sm py-1 rounded-sm text-dark-on-surface-variant hover:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change';
+    }
+  </script>
+</body>
+</html>
