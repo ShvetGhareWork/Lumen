@@ -88,16 +88,55 @@ pub fn ensure_renderer_running(
     Err("Timed out waiting for lumen-renderer pipe".into())
 }
 
-pub fn load_video(path: &str, fps_cap: u32, pause_on_battery: bool) -> Result<(), String> {
+pub fn load_video(
+    path: &str,
+    fps_cap: u32,
+    pause_on_battery: bool,
+    fit_mode: &str,
+    speed: f32,
+) -> Result<(), String> {
     if !is_renderer_alive() {
-        return ensure_renderer_running(path, fps_cap, pause_on_battery);
+        ensure_renderer_running(path, fps_cap, pause_on_battery)?;
+        if fit_mode != "Fill" {
+            let _ = set_fit_mode(fit_mode);
+        }
+        if (speed - 1.0).abs() > 0.01 {
+            let _ = set_speed(speed);
+        }
+        return Ok(());
     }
-    let payload = serde_json::json!({ "cmd": "load_video", "path": path }).to_string();
+    let payload = serde_json::json!({
+        "cmd": "load_video",
+        "path": path,
+        "fit_mode": fit_mode,
+        "speed": speed
+    })
+    .to_string();
     let resp = send_raw(&payload)?;
     if resp.ok {
         Ok(())
     } else {
         Err(resp.error.unwrap_or_else(|| "Failed to load video".into()))
+    }
+}
+
+pub fn set_fit_mode(fit_mode: &str) -> Result<(), String> {
+    let payload = serde_json::json!({ "cmd": "set_fit_mode", "fit_mode": fit_mode }).to_string();
+    let resp = send_raw(&payload)?;
+    if resp.ok {
+        Ok(())
+    } else {
+        Err(resp.error.unwrap_or_else(|| "Failed to set fit mode".into()))
+    }
+}
+
+pub fn set_speed(speed: f32) -> Result<(), String> {
+    let payload = serde_json::json!({ "cmd": "set_speed", "speed": speed }).to_string();
+    let resp = send_raw(&payload)?;
+    if resp.ok {
+        Ok(())
+    } else {
+        Err(resp.error.unwrap_or_else(|| "Failed to set speed".into()))
     }
 }
 

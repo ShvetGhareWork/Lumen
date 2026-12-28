@@ -47,6 +47,76 @@ fn get_library_state(state: tauri::State<AppState>) -> LibraryStatePayload {
     }
 }
 
+#[derive(Serialize)]
+struct ImportResult {
+    file_name: String,
+    path: String,
+    item: Option<WallpaperItem>,
+    error: Option<String>,
+}
+
+#[tauri::command]
+fn pick_mp4_files() -> Vec<String> {
+    rfd::FileDialog::new()
+        .add_filter("Video Wallpapers", &["mp4", "m4v", "mov"])
+        .set_title("Import Video Wallpapers")
+        .pick_files()
+        .unwrap_or_default()
+        .into_iter()
+        .map(|p| p.to_string_lossy().to_string())
+        .collect()
+}
+
+#[tauri::command]
+fn import_mp4_paths(paths: Vec<String>, state: tauri::State<AppState>) -> Vec<ImportResult> {
+    let mut results = Vec::with_capacity(paths.len());
+    let mut lib = state.library.lock().unwrap();
+    let mut changed = false;
+
+    for raw_path in paths {
+        let p = PathBuf::from(&raw_path);
+        let file_name = p
+            .file_name()
+            .map(|s| s.to_string_lossy().to_string())
+            .unwrap_or_else(|| raw_path.clone());
+
+        match probe_video_item(&p) {
+            Ok(item) => {
+                if let Some(existing) = lib.iter().find(|w| w.path.eq_ignore_ascii_case(&item.path)) {
+                    results.push(ImportResult {
+                        file_name,
+                        path: existing.path.clone(),
+                        item: Some(existing.clone()),
+                        error: None,
+                    });
+                } else {
+                    lib.push(item.clone());
+                    changed = true;
+                    results.push(ImportResult {
+                        file_name,
+                        path: item.path.clone(),
+                        item: Some(item),
+                        error: None,
+                    });
+                }
+            }
+            Err(err) => {
+                results.push(ImportResult {
+                    file_name,
+                    path: raw_path,
+                    item: None,
+                    error: Some(err),
+                });
+            }
+        }
+    }
+
+    if changed {
+        let _ = save_library(&lib);
+    }
+    results
+}
+
 #[tauri::command]
 fn import_mp4_dialog(state: tauri::State<AppState>) -> Result<Option<WallpaperItem>, String> {
     let picked = rfd::FileDialog::new()
@@ -69,13 +139,29 @@ fn import_mp4_dialog(state: tauri::State<AppState>) -> Result<Option<WallpaperIt
 }
 
 #[tauri::command]
-fn apply_wallpaper(path: String, state: tauri::State<AppState>) -> Result<RendererStatus, String> {
-    let (fps_cap, pause_on_battery) = {
-        let prefs = state.prefs.lock().unwrap();
-        (prefs.max_fps, prefs.pause_on_battery)
+fn apply_wallpaper(
+    path: String,
+    fit_mode: Option<String>,
+    speed: Option<f32>,
+    state: tauri::State<AppState>,
+) -> Result<RendererStatus, String> {
+    let (fps_cap, pause_on_battery, eff_fit, eff_speed) = {
+        let mut prefs = state.prefs.lock().unwrap();
+        if let Some(fm) = fit_mode {
+            prefs.fit_mode = fm;
+        }
+        if let Some(sp) = speed {
+            prefs.playback_speed = sp.clamp(0.25, 2.0);
+        }
+        (
+            prefs.max_fps,
+            prefs.pause_on_battery,
+            prefs.fit_mode.clone(),
+            prefs.playback_speed,
+        )
     };
 
-    pipe_client::load_video(&path, fps_cap, pause_on_battery)?;
+    pipe_client::load_video(&path, fps_cap, pause_on_battery, &eff_fit, eff_speed)?;
 
     {
         let mut prefs = state.prefs.lock().unwrap();
@@ -84,6 +170,26 @@ fn apply_wallpaper(path: String, state: tauri::State<AppState>) -> Result<Render
     }
 
     pipe_client::get_status()
+}
+
+#[tauri::command]
+fn set_preview_options(
+    fit_mode: String,
+    speed: f32,
+    state: tauri::State<AppState>,
+) -> Result<(), String> {
+    let clamped = speed.clamp(0.25, 2.0);
+    {
+        let mut prefs = state.prefs.lock().unwrap();
+        prefs.fit_mode = fit_mode.clone();
+        prefs.playback_speed = clamped;
+        save_preferences(&prefs)?;
+    }
+    if pipe_client::is_renderer_alive() {
+        pipe_client::set_fit_mode(&fit_mode)?;
+        pipe_client::set_speed(clamped)?;
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -175,6 +281,8 @@ fn main() {
                 active_path,
                 initial_prefs.max_fps,
                 initial_prefs.pause_on_battery,
+                &initial_prefs.fit_mode,
+                initial_prefs.playback_speed,
             );
         }
     }
@@ -186,8 +294,11 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             get_library_state,
+            pick_mp4_files,
+            import_mp4_paths,
             import_mp4_dialog,
             apply_wallpaper,
+            set_preview_options,
             remove_wallpaper,
             toggle_favourite,
             pause_wallpaper,

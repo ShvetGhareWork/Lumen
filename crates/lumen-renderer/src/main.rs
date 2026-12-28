@@ -35,7 +35,7 @@ use desktop::{
 };
 use pause::{PauseMonitor, PauseReasons};
 use pipe::{start_pipe_server, PipeRequest, PipeResponse, RendererStatus, WM_PIPE_CMD};
-use renderer::D3D11Renderer;
+use renderer::{D3D11Renderer, FitMode};
 use video::VideoDecoder;
 
 static RUNNING: AtomicBool = AtomicBool::new(true);
@@ -232,6 +232,8 @@ fn run() -> Result<()> {
     let mut current_video_path: Option<PathBuf> = cli.video_path.clone();
     let mut current_fps_cap: u32 = cli.max_fps;
     let mut current_pause_on_battery: bool = cli.pause_on_battery;
+    let mut current_fit_mode: FitMode = FitMode::Fill;
+    let mut current_speed: f32 = 1.0;
     let mut manual_paused: bool = false;
 
     let mut min_present_interval = Duration::from_secs_f64(1.0 / current_fps_cap.max(1) as f64);
@@ -263,17 +265,29 @@ fn run() -> Result<()> {
         // Process any incoming Named Pipe commands from lumen-ui.
         while let Ok(pending) = pipe_rx.try_recv() {
             let reply = match pending.req {
-                PipeRequest::LoadVideo { path } => {
+                PipeRequest::LoadVideo {
+                    path,
+                    fit_mode,
+                    speed,
+                } => {
                     let p = PathBuf::from(&path);
                     match VideoDecoder::open(&p, gfx.device()) {
                         Ok(dec) => {
+                            if let Some(fm) = fit_mode {
+                                current_fit_mode = FitMode::from_str(&fm);
+                            }
+                            if let Some(sp) = speed {
+                                current_speed = sp.clamp(0.25, 2.0);
+                            }
                             println!(
-                                "[Lumen] Pipe LoadVideo: {} ({}x{} @ {:.2} fps, hw={})",
+                                "[Lumen] Pipe LoadVideo: {} ({}x{} @ {:.2} fps, hw={}, fit={:?}, speed={:.2}x)",
                                 p.display(),
                                 dec.width,
                                 dec.height,
                                 dec.fps,
-                                dec.hardware_active
+                                dec.hardware_active,
+                                current_fit_mode,
+                                current_speed
                             );
                             video_decoder = Some(dec);
                             current_video_path = Some(p);
@@ -317,6 +331,24 @@ fn run() -> Result<()> {
                     min_present_interval =
                         Duration::from_secs_f64(1.0 / current_fps_cap as f64);
                     println!("[Lumen] Pipe SetFps: {current_fps_cap}");
+                    PipeResponse {
+                        ok: true,
+                        error: None,
+                        status: None,
+                    }
+                }
+                PipeRequest::SetFitMode { fit_mode } => {
+                    current_fit_mode = FitMode::from_str(&fit_mode);
+                    println!("[Lumen] Pipe SetFitMode: {current_fit_mode:?}");
+                    PipeResponse {
+                        ok: true,
+                        error: None,
+                        status: None,
+                    }
+                }
+                PipeRequest::SetSpeed { speed } => {
+                    current_speed = speed.clamp(0.25, 2.0);
+                    println!("[Lumen] Pipe SetSpeed: {current_speed:.2}x");
                     PipeResponse {
                         ok: true,
                         error: None,
@@ -481,7 +513,8 @@ fn run() -> Result<()> {
                     }
 
                     let base_pts = first_pts_100ns.unwrap_or(frame.pts_100ns);
-                    let rel_ns = ((frame.pts_100ns - base_pts).max(0) as u64) * 100;
+                    let raw_rel_ns = ((frame.pts_100ns - base_pts).max(0) as f64) * 100.0;
+                    let rel_ns = (raw_rel_ns / current_speed.max(0.25) as f64) as u64;
                     let target_time = loop_start + Duration::from_nanos(rel_ns);
                     last_frame_target = Some(target_time);
                     let late_threshold = frame_dur * 2;
@@ -527,6 +560,7 @@ fn run() -> Result<()> {
                             frame.subresource_index,
                             dec.width,
                             dec.height,
+                            current_fit_mode,
                         ) {
                             eprintln!("[Lumen] Render error: {e:?}");
                         } else {

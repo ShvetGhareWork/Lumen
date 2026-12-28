@@ -95,8 +95,11 @@ VSOut vs_main(uint vid : SV_VertexID) {
 }
 
 float4 ps_nv12(VSOut i) : SV_Target {
-    // Aspect-ratio-preserving Fill (Cover) mapping
+    // Aspect-ratio Fit / Fill / Stretch / Center UV mapping
     float2 uv = i.uv * u_uv_scale + u_uv_offset;
+    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
+        return float4(0.0, 0.0, 0.0, 1.0);
+    }
 
     float y_raw = tex_y.Sample(samp, uv);
     float2 uv_raw = tex_uv.Sample(samp, uv);
@@ -120,6 +123,25 @@ struct ShaderParams {
     time: f32,
     aspect: f32,
     _pad: [f32; 2],
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FitMode {
+    Fill,
+    Fit,
+    Stretch,
+    Center,
+}
+
+impl FitMode {
+    pub fn from_str(s: &str) -> Self {
+        match s.to_ascii_lowercase().as_str() {
+            "fit" => Self::Fit,
+            "stretch" => Self::Stretch,
+            "center" => Self::Center,
+            _ => Self::Fill,
+        }
+    }
 }
 
 #[repr(C)]
@@ -421,13 +443,14 @@ impl D3D11Renderer {
         Ok(())
     }
 
-    /// Renders a hardware-decoded NV12 GPU texture directly to the swap chain with aspect-ratio Fill.
+    /// Renders a hardware-decoded NV12 GPU texture directly to the swap chain with the chosen FitMode.
     pub fn render_nv12(
         &mut self,
         src_tex: &ID3D11Texture2D,
         subresource_idx: u32,
         video_w: u32,
         video_h: u32,
+        fit_mode: FitMode,
     ) -> Result<()> {
         if self.rtv.is_none() {
             return Ok(());
@@ -444,15 +467,33 @@ impl D3D11Renderer {
         let nv12 = self.nv12_res.as_ref().expect("nv12_res initialized");
         let rtv = self.rtv.as_ref().expect("rtv present");
 
-        // Aspect-ratio-preserving Fill (Cover) UV transform.
         let video_aspect = video_w as f32 / video_h.max(1) as f32;
         let screen_aspect = self.width as f32 / self.height.max(1) as f32;
-        let (uv_scale, uv_offset) = if video_aspect > screen_aspect {
-            let sx = screen_aspect / video_aspect;
-            ([sx, 1.0], [(1.0 - sx) * 0.5, 0.0])
-        } else {
-            let sy = video_aspect / screen_aspect;
-            ([1.0, sy], [0.0, (1.0 - sy) * 0.5])
+        let (uv_scale, uv_offset) = match fit_mode {
+            FitMode::Fill => {
+                if video_aspect > screen_aspect {
+                    let sx = screen_aspect / video_aspect;
+                    ([sx, 1.0], [(1.0 - sx) * 0.5, 0.0])
+                } else {
+                    let sy = video_aspect / screen_aspect;
+                    ([1.0, sy], [0.0, (1.0 - sy) * 0.5])
+                }
+            }
+            FitMode::Fit => {
+                if video_aspect > screen_aspect {
+                    let sy = video_aspect / screen_aspect;
+                    ([1.0, sy], [0.0, (1.0 - sy) * 0.5])
+                } else {
+                    let sx = screen_aspect / video_aspect;
+                    ([sx, 1.0], [(1.0 - sx) * 0.5, 0.0])
+                }
+            }
+            FitMode::Stretch => ([1.0, 1.0], [0.0, 0.0]),
+            FitMode::Center => {
+                let sx = self.width as f32 / video_w.max(1) as f32;
+                let sy = self.height as f32 / video_h.max(1) as f32;
+                ([sx, sy], [(1.0 - sx) * 0.5, (1.0 - sy) * 0.5])
+            }
         };
 
         let params = VideoParams {

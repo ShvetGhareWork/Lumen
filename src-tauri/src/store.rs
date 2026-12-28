@@ -22,10 +22,13 @@ pub struct WallpaperItem {
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(default)]
 pub struct Preferences {
     pub active_wallpaper_path: Option<String>,
     pub max_fps: u32,
     pub pause_on_battery: bool,
+    pub fit_mode: String,
+    pub playback_speed: f32,
 }
 
 impl Default for Preferences {
@@ -34,6 +37,8 @@ impl Default for Preferences {
             active_wallpaper_path: None,
             max_fps: 30,
             pause_on_battery: false,
+            fit_mode: "Fill".to_string(),
+            playback_speed: 1.0,
         }
     }
 }

@@ -19,10 +19,18 @@ pub const WM_PIPE_CMD: u32 = WM_APP + 1;
 #[derive(Debug, Deserialize)]
 #[serde(tag = "cmd", rename_all = "snake_case")]
 pub enum PipeRequest {
-    LoadVideo { path: String },
+    LoadVideo {
+        path: String,
+        #[serde(default)]
+        fit_mode: Option<String>,
+        #[serde(default)]
+        speed: Option<f32>,
+    },
     Pause,
     Resume,
     SetFps { fps: u32 },
+    SetFitMode { fit_mode: String },
+    SetSpeed { speed: f32 },
     SetPauseOnBattery { enabled: bool },
     Status,
     Quit,
