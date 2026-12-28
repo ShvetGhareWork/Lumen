@@ -1,13 +1,17 @@
 use std::ffi::c_void;
 use std::mem::size_of;
 
-use windows::Win32::Foundation::{BOOL, HWND, LPARAM, RECT, WPARAM};
+use windows::core::GUID;
+use windows::Win32::Foundation::{BOOL, HANDLE, HWND, LPARAM, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
 use windows::Win32::System::Power::{
     GetSystemPowerStatus, RegisterPowerSettingNotification, UnregisterPowerSettingNotification,
-    GUID_ACDC_POWER_SOURCE, GUID_CONSOLE_DISPLAY_STATE, HPOWERNOTIFY, POWERBROADCAST_SETTING,
-    SYSTEM_POWER_STATUS,
+    HPOWERNOTIFY, POWERBROADCAST_SETTING, SYSTEM_POWER_STATUS,
 };
+
+// Standard Win32 power setting GUIDs (from winnt.h / poclass.h).
+const GUID_CONSOLE_DISPLAY_STATE: GUID = GUID::from_u128(0x6FE69556_704A_47A0_8F24_C28D936FDA47);
+const GUID_ACDC_POWER_SOURCE: GUID = GUID::from_u128(0x5D3E9A59_E9D5_4B00_A6BD_FF34FF516548);
 use windows::Win32::System::RemoteDesktop::{
     WTSRegisterSessionNotification, WTSUnRegisterSessionNotification, NOTIFY_FOR_THIS_SESSION,
 };
@@ -70,7 +74,7 @@ impl PauseMonitor {
         // SAFETY: GUID_CONSOLE_DISPLAY_STATE is a valid static GUID and hwnd is valid.
         let display_notify = unsafe {
             RegisterPowerSettingNotification(
-                hwnd.0 as *mut c_void as _,
+                HANDLE(hwnd.0),
                 &GUID_CONSOLE_DISPLAY_STATE,
                 DEVICE_NOTIFY_WINDOW_HANDLE,
             )
@@ -87,7 +91,7 @@ impl PauseMonitor {
             // SAFETY: GUID_ACDC_POWER_SOURCE is a valid static GUID and hwnd is valid.
             unsafe {
                 RegisterPowerSettingNotification(
-                    hwnd.0 as *mut c_void as _,
+                    HANDLE(hwnd.0),
                     &GUID_ACDC_POWER_SOURCE,
                     DEVICE_NOTIFY_WINDOW_HANDLE,
                 )
@@ -125,12 +129,9 @@ impl PauseMonitor {
                     // SAFETY: For PBT_POWERSETTINGCHANGE, lparam points to a valid POWERBROADCAST_SETTING.
                     let setting = unsafe { &*(lparam.0 as *const POWERBROADCAST_SETTING) };
                     if setting.DataLength >= 4 {
-                        let val = u32::from_ne_bytes([
-                            setting.Data[0],
-                            setting.Data[1],
-                            setting.Data[2],
-                            setting.Data[3],
-                        ]);
+                        // SAFETY: DataLength >= 4 guarantees at least 4 bytes at setting.Data.as_ptr().
+                        let val =
+                            unsafe { std::ptr::read_unaligned(setting.Data.as_ptr() as *const u32) };
                         if setting.PowerSetting == GUID_CONSOLE_DISPLAY_STATE {
                             // 0 = Off, 1 = On, 2 = Dimmed
                             self.reasons.display_off = val == 0;
