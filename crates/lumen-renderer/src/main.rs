@@ -10,13 +10,15 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
 use windows::core::{w, Result};
-use windows::Win32::Foundation::{BOOL, FILETIME, HWND, LPARAM, LRESULT, RECT, WPARAM};
+use windows::Win32::Foundation::{BOOL, ERROR_ALREADY_EXISTS, FILETIME, GetLastError, HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows::Win32::System::Console::{
     SetConsoleCtrlHandler, CTRL_CLOSE_EVENT, CTRL_C_EVENT, CTRL_LOGOFF_EVENT, CTRL_SHUTDOWN_EVENT,
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS_EX};
-use windows::Win32::System::Threading::{GetCurrentProcess, GetCurrentThreadId, GetProcessTimes};
+use windows::Win32::System::Threading::{
+    CreateMutexW, GetCurrentProcess, GetCurrentThreadId, GetProcessTimes,
+};
 use windows::Win32::UI::HiDpi::{
     SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
 };
@@ -55,6 +57,15 @@ fn main() {
 }
 
 fn run() -> Result<()> {
+    // Enforce single renderer instance via a named Win32 mutex.
+    // SAFETY: CreateMutexW with a static UTF-16 name is safe; handle lives for process lifetime.
+    let _instance_mutex = unsafe { CreateMutexW(None, false, w!("Local\\LumenRendererSingleInstance"))? };
+    // SAFETY: GetLastError reads thread-local Win32 error immediately after CreateMutexW.
+    if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
+        eprintln!("[Lumen] Another lumen-renderer instance is already running. Exiting.");
+        std::process::exit(1);
+    }
+
     // Enable Per-Monitor V2 DPI awareness before any Win32 window or rect queries so
     // GetClientRect and the DXGI swap chain use the monitor's physical pixel resolution.
     // SAFETY: SetProcessDpiAwarenessContext is called once at startup before any windows exist.

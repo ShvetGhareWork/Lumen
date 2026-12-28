@@ -18,6 +18,14 @@ node_modules/
 *.tmp
 *.temp
 
+# Local video assets
+*.mp4
+*.m4v
+*.mov
+*.mkv
+*.webm
+*.avi
+
 # OS & editor files
 .DS_Store
 Thumbs.db

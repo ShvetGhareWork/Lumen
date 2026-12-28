@@ -11,6 +11,9 @@ use serde::Serialize;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
+use windows::core::w;
+use windows::Win32::Foundation::{ERROR_ALREADY_EXISTS, GetLastError};
+use windows::Win32::System::Threading::CreateMutexW;
 
 use pipe_client::RendererStatus;
 use store::{
@@ -48,7 +51,7 @@ fn get_library_state(state: tauri::State<AppState>) -> LibraryStatePayload {
 fn import_mp4_dialog(state: tauri::State<AppState>) -> Result<Option<WallpaperItem>, String> {
     let picked = rfd::FileDialog::new()
         .add_filter("Video Wallpapers", &["mp4", "m4v", "mov"])
-        .setTitle("Import Video Wallpaper")
+        .set_title("Import Video Wallpaper")
         .pick_file();
 
     let Some(path) = picked else {
@@ -154,6 +157,14 @@ fn open_or_focus_main_window(app: &AppHandle) {
 }
 
 fn main() {
+    // Enforce single UI/tray instance via a named Win32 mutex.
+    // SAFETY: CreateMutexW with static UTF-16 name; handle lives for process lifetime.
+    let _ui_mutex = unsafe { CreateMutexW(None, false, w!("Local\\LumenUISingleInstance")) };
+    // SAFETY: GetLastError reads thread-local error immediately after CreateMutexW.
+    if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
+        return;
+    }
+
     let initial_library = load_library();
     let initial_prefs = load_preferences();
 
