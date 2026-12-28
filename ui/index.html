@@ -706,7 +706,17 @@
           <div class="narrow-container">
             <div>
               <h1>Import Wallpaper</h1>
-              <p class="subtitle">Add local MP4 video loops or HLSL pixel shaders to your Lumen library.</p>
+              <p class="subtitle">Fetch from a URL or drop local MP4 / HLSL files into your Lumen library.</p>
+            </div>
+
+            <!-- Fetch from URL -->
+            <div class="group-box" style="padding:14px 16px;">
+              <div style="font-size:12.5px;font-weight:600;margin-bottom:8px;">Fetch from URL</div>
+              <div style="display:flex;gap:8px;">
+                <input id="fetch-url-input" class="search-input" style="padding-left:12px;padding-right:12px;flex:1;" type="url" placeholder="Paste a YouTube, Pexels, or direct .mp4 / .hlsl URL..." aria-label="Wallpaper URL">
+                <button type="button" id="btn-fetch-url" class="btn-primary" style="flex-shrink:0;">Fetch &amp; Import</button>
+              </div>
+              <div class="subtitle" style="margin-top:6px;">Automatically downloads, converts to hardware-decoded H.264 MP4, and adds to Library.</div>
             </div>
 
             <div id="import-dropzone" class="dropzone" tabindex="0" role="region" aria-label="Drop wallpaper files here">
@@ -1487,6 +1497,27 @@
     document.getElementById('btn-browse-import').addEventListener('click', async (e) => {
       e.stopPropagation();
       await handleImportPaths(await invoke('pick_mp4_files'));
+    });
+    document.getElementById('btn-fetch-url').addEventListener('click', async () => {
+      const input = document.getElementById('fetch-url-input');
+      const btn = document.getElementById('btn-fetch-url');
+      const url = (input.value || '').trim();
+      if (!url) return;
+      btn.disabled = true;
+      btn.textContent = 'Fetching...';
+      try {
+        const res = await invoke('fetch_wallpaper_url', { url });
+        importQueue = [res, ...importQueue];
+        renderImportQueue();
+        await refreshState();
+        input.value = '';
+      } catch (err) {
+        importQueue = [{ file_name: url, path: url, item: null, error: String(err) }, ...importQueue];
+        renderImportQueue();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Fetch & Import';
+      }
     });
     document.getElementById('import-dropzone').addEventListener('click', async () => {
       await handleImportPaths(await invoke('pick_mp4_files'));

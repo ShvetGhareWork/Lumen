@@ -3,7 +3,9 @@
 mod pipe_client;
 mod store;
 
+use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
+use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
@@ -213,6 +215,177 @@ fn update_settings(
 }
 
 #[tauri::command]
+async fn fetch_wallpaper_url(
+    url: String,
+    state: tauri::State<'_, AppState>,
+) -> Result<ImportResult, String> {
+    let trimmed = url.trim().to_string();
+    if !(trimmed.starts_with("http://") || trimmed.starts_with("https://")) {
+        return Err("URL must start with http:// or https://".into());
+    }
+
+    let dl_dir = data_dir().join("Downloads");
+    std::fs::create_dir_all(&dl_dir).map_err(|e| e.to_string())?;
+
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+
+    let url_no_query = trimmed.split('?').next().unwrap_or(&trimmed).to_lowercase();
+    let is_direct_hlsl = url_no_query.ends_with(".hlsl");
+    let is_direct_vid = url_no_query.ends_with(".mp4")
+        || url_no_query.ends_with(".m4v")
+        || url_no_query.ends_with(".mov");
+
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+    let final_path: PathBuf = tauri::async_runtime::spawn_blocking(move || -> Result<PathBuf, String> {
+        if is_direct_hlsl || is_direct_vid {
+            let ext = if is_direct_hlsl { "hlsl" } else { "mp4" };
+            let raw_name = url_no_query
+                .rsplit('/')
+                .next()
+                .filter(|s| !s.is_empty() && s.len() < 80)
+                .unwrap_or("fetched");
+            let clean_stem = raw_name
+                .trim_end_matches(".hlsl")
+                .trim_end_matches(".mp4")
+                .trim_end_matches(".m4v")
+                .trim_end_matches(".mov")
+                .chars()
+                .map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' })
+                .collect::<String>();
+            let dest = dl_dir.join(format!("{clean_stem}_{stamp}.{ext}"));
+
+            let out = Command::new("curl.exe")
+                .args(["-L", "-f", "-sS", "--max-time", "90", "-o"])
+                .arg(&dest)
+                .arg(&trimmed)
+                .creation_flags(CREATE_NO_WINDOW)
+                .output()
+                .map_err(|e| format!("Failed to run curl.exe: {e}"))?;
+            if !out.status.success() {
+                let _ = std::fs::remove_file(&dest);
+                return Err(format!(
+                    "Download failed: {}",
+                    String::from_utf8_lossy(&out.stderr).trim()
+                ));
+            }
+            if is_direct_hlsl {
+                return Ok(dest);
+            }
+            if probe_wallpaper_item(&dest).is_ok() {
+                return Ok(dest);
+            }
+            // Transcode to hardware-friendly 8-bit H.264 if direct download used an unsupported codec.
+            let h264_dest = dl_dir.join(format!("{clean_stem}_{stamp}_h264.mp4"));
+            let ff = Command::new("ffmpeg.exe")
+                .args(["-y", "-i"])
+                .arg(&dest)
+                .args([
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-profile:v", "high",
+                    "-crf", "18", "-an",
+                ])
+                .arg(&h264_dest)
+                .creation_flags(CREATE_NO_WINDOW)
+                .output()
+                .map_err(|e| format!("ffmpeg transcode failed: {e}"))?;
+            let _ = std::fs::remove_file(&dest);
+            if !ff.status.success() {
+                let _ = std::fs::remove_file(&h264_dest);
+                return Err("Downloaded video could not be decoded or transcoded.".into());
+            }
+            return Ok(h264_dest);
+        }
+
+        // Non-direct URL (e.g., YouTube / Pexels / web page): use yt-dlp + ffmpeg.
+        let raw_dl = dl_dir.join(format!("lumen_dl_{stamp}.%(ext)s"));
+        let ytdlp = Command::new("yt-dlp.exe")
+            .args([
+                "--no-playlist",
+                "-f",
+                "bv*[height<=1080][fps<=60]/bv*[height<=1080]/bv*",
+                "--merge-output-format",
+                "mp4",
+                "-o",
+            ])
+            .arg(&raw_dl)
+            .arg(&trimmed)
+            .creation_flags(CREATE_NO_WINDOW)
+            .output()
+            .map_err(|e| format!("yt-dlp.exe not found or failed ({e}). Paste a direct .mp4/.hlsl URL instead."))?;
+
+        if !ytdlp.status.success() {
+            return Err(format!(
+                "yt-dlp failed: {}",
+                String::from_utf8_lossy(&ytdlp.stderr).lines().last().unwrap_or("unknown error")
+            ));
+        }
+
+        let downloaded = std::fs::read_dir(&dl_dir)
+            .map_err(|e| e.to_string())?
+            .filter_map(|e| e.ok())
+            .map(|e| e.path())
+            .find(|p| {
+                p.file_name()
+                    .and_then(|n| n.to_str())
+                    .map(|n| n.starts_with(&format!("lumen_dl_{stamp}")))
+                    .unwrap_or(false)
+            })
+            .ok_or_else(|| "Downloaded file not found".to_string())?;
+
+        let h264_dest = dl_dir.join(format!("wallpaper_{stamp}.mp4"));
+        let ff = Command::new("ffmpeg.exe")
+            .args(["-y", "-i"])
+            .arg(&downloaded)
+            .args([
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-profile:v", "high",
+                "-crf", "18", "-an",
+            ])
+            .arg(&h264_dest)
+            .creation_flags(CREATE_NO_WINDOW)
+            .output()
+            .map_err(|e| format!("ffmpeg.exe failed: {e}"))?;
+        let _ = std::fs::remove_file(&downloaded);
+        if !ff.status.success() {
+            let _ = std::fs::remove_file(&h264_dest);
+            return Err("ffmpeg failed to convert downloaded video to H.264 MP4.".into());
+        }
+        Ok(h264_dest)
+    })
+    .await
+    .map_err(|e| format!("Task join error: {e}"))??;
+
+    let file_name = final_path
+        .file_name()
+        .map(|s| s.to_string_lossy().to_string())
+        .unwrap_or_else(|| "fetched.mp4".into());
+
+    match probe_wallpaper_item(&final_path) {
+        Ok(item) => {
+            let mut lib = state.library.lock().unwrap();
+            if !lib.iter().any(|w| w.path.eq_ignore_ascii_case(&item.path)) {
+                lib.push(item.clone());
+                let _ = save_library(&lib);
+            }
+            Ok(ImportResult {
+                file_name,
+                path: item.path.clone(),
+                item: Some(item),
+                error: None,
+            })
+        }
+        Err(err) => Ok(ImportResult {
+            file_name,
+            path: final_path.to_string_lossy().to_string(),
+            item: None,
+            error: Some(err),
+        }),
+    }
+}
+
+#[tauri::command]
 fn open_data_folder() -> Result<(), String> {
     let dir = data_dir();
     std::process::Command::new("explorer.exe")
@@ -350,6 +523,7 @@ fn main() {
             apply_wallpaper,
             set_preview_options,
             update_settings,
+            fetch_wallpaper_url,
             open_data_folder,
             remove_wallpaper,
             toggle_favourite,
